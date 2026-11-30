@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -118,6 +119,16 @@ func cmdConfig() *cobra.Command {
 			if url != "" {
 				cfg.URL = url
 			}
+			if token == "" && cfg.Token == "" {
+				// Prefer stdin over argv: tokens in process arguments leak via
+				// ps and shell history. Env (WOBIN_TOKEN) is also safe.
+				fmt.Fprint(os.Stderr, "Personal access token (input hidden when run in a terminal): ")
+				var line string
+				if _, err := fmt.Fscanln(os.Stdin, &line); err != nil || strings.TrimSpace(line) == "" {
+					return fmt.Errorf("no token given: pass --token, WOBIN_TOKEN, or type it on stdin")
+				}
+				token = strings.TrimSpace(line)
+			}
 			if token != "" {
 				cfg.Token = token
 			}
@@ -140,7 +151,7 @@ func cmdConfig() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&url, "url", "", "API base URL (overrides saved value)")
-	cmd.Flags().StringVar(&token, "token", "", "personal access token (overrides saved value)")
+	cmd.Flags().StringVar(&token, "token", "", "personal access token (overrides saved value); omit to read from stdin")
 	return cmd
 }
 

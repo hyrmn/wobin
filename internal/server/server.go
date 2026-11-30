@@ -82,9 +82,10 @@ func New(cfg Config) (*Server, error) {
 		csrf.CookieName("wobin_csrf"),
 		csrf.Path("/"),
 		csrf.ErrorHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// Include the package's failure reason so misconfigured forms are
-			// debuggable from the response instead of a bare 403.
-			http.Error(w, "invalid CSRF token: "+csrf.FailureReason(r).Error(), http.StatusForbidden)
+			// Log the package's failure reason server-side for debugging;
+			// clients only get a generic 403 (the reason leaks internals).
+			slog.Warn("csrf rejected", "reason", csrf.FailureReason(r).Error(), "path", r.URL.Path)
+			http.Error(w, "invalid CSRF token", http.StatusForbidden)
 		})),
 	)
 

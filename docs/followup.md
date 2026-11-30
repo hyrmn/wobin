@@ -122,6 +122,19 @@ Reviewer (diff), ui (design/a11y), and security-auditor findings applied by the 
 - Deploy artifacts: `Dockerfile` (node → golang → distroless nonroot, assets built in-container), `docker-compose.yml` (wobin + Caddy, bind mount `/opt/wobin/data` chowned 65532), `Caddyfile` (TLS + HSTS/nosniff/frame-deny/referrer headers), `deploy/wobin.service` (hardened systemd unit), `deploy/backup.sh` (nightly sqlite `.backup` + retention).
 - Not verified here: an actual `docker compose build` (needs Docker; run on the VPS or locally with Docker installed).
 
+## Wave 4b (security audit)
+
+security-auditor findings (third attempt returned the report; first two came back empty). All fixed by the build agent:
+
+- **Bulk DoS** (Medium): oversized requests (≤10,000 explicit days, ≤200 ranges) now rejected before expansion; range expansion breaks early past the day cap; per-item error collection capped at 50.
+- **Login lockout bypass** (Medium): throttle now keys on the LAST `X-Forwarded-For` entry (the one Caddy appends — earlier entries are client-controlled); stale throttle states are pruned past 512 entries.
+- **CSRF failure reason** (Low): logged server-side, clients get a generic 403.
+- **PAT in argv** (Low): both CLIs read the token from stdin when `--token` is omitted; `WOBIN_TOKEN` env still works.
+- **Dev-bypass PAT minting** (Low): `POST /settings/tokens` returns 403 while `WOBIN_DEV_AUTH_BYPASS` is on, so bypass sessions can't mint persistent credentials. **Behavior change**: the e2e settings spec now runs on the real-session server (8081) with a fresh registered account.
+- **Login timing side-channel** (Low): missing-user path burns a dummy bcrypt compare.
+
+Verified clean by the audit: parameterized SQL everywhere, template auto-escaping, PAT entropy + SHA-256 at rest, session RenewToken/fixation defense, cookie flags, startup guard refusing bypass + secure cookies. Verdict: safe to deploy with the documented compose defaults.
+
 ## Wave 3 (qa)
 
 Independent end-to-end verification of the frontend through the real UI (Playwright, Chromium). All green at time of writing: 28/28 e2e, `go vet ./...`, `go test ./...`, `dotnet test` 6/6, `make assets`.

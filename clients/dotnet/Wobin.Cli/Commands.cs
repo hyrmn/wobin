@@ -21,6 +21,18 @@ public sealed class ConfigCommand : AsyncCommand<ConfigSettings>
         {
             cfg.Url = settings.Url;
         }
+        if (string.IsNullOrEmpty(settings.Token) && cfg.Token.Length == 0)
+        {
+            // Prefer stdin over argv: tokens in process arguments leak via
+            // process listings and shell history. Env (WOBIN_TOKEN) is safe too.
+            System.Console.Error.Write("Personal access token: ");
+            var line = System.Console.ReadLine();
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                throw new CliException("no token given: pass --token, WOBIN_TOKEN, or type it on stdin");
+            }
+            settings = new ConfigSettings { Url = settings.Url, Token = line.Trim() };
+        }
         if (!string.IsNullOrEmpty(settings.Token))
         {
             cfg.Token = settings.Token;

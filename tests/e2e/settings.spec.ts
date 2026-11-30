@@ -2,10 +2,23 @@ import { test, expect } from "@playwright/test";
 
 // /settings: PAT create with one-time <dialog> reveal, copy feedback
 // (data-copied -> office green rgb(21,128,61)), token list, two-step revoke.
+// Runs against the real-session server (8081): token creation is disabled
+// under the dev auth bypass, so this needs a real account.
 // Clipboard access needs the matching context permissions.
-test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+test.use({
+  baseURL: process.env.WOBIN_E2E_AUTH_URL ?? "http://127.0.0.1:8081",
+  permissions: ["clipboard-read", "clipboard-write"],
+});
 
 test("create token, copy, close, two-step revoke", async ({ page }) => {
+  // Register a fresh account and sign in (real session, no dev bypass).
+  const email = `e2e-settings-${Date.now()}@wobin.test`;
+  const password = "correct horse battery staple";
+  await page.goto("/register");
+  await page.getByLabel("Name").fill("E2E Settings");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 

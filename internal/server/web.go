@@ -395,6 +395,11 @@ func newTokenSecret() (string, error) {
 // "token-reveal" partial.
 func (s *Server) postTokenCreate(w http.ResponseWriter, r *http.Request) {
 	u := userFrom(r)
+	if s.cfg.DevAuthBypass {
+		// Bypass sessions are fake and must not mint persistent credentials.
+		http.Error(w, "token creation disabled in dev auth bypass mode", http.StatusForbidden)
+		return
+	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad form", http.StatusBadRequest)
 		return

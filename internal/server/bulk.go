@@ -12,9 +12,11 @@ import (
 )
 
 const (
-	maxBulkDays  = 10000 // total days per bulk request
-	maxRangeSpan = 366   // days per range
-	maxCSVRows   = 10000
+	maxBulkDays   = 10000 // total days per bulk request
+	maxRangeSpan  = 366   // days per range
+	maxCSVRows    = 10000
+	maxBulkRanges = 200 // ranges per bulk request (DoS guard)
+	maxBulkErrors = 50  // cap on collected per-item errors
 )
 
 // validISODate reports whether s is a strict ISO YYYY-MM-DD calendar date
@@ -37,11 +39,23 @@ func spanDays(from, to string) int {
 // by date (last write wins). On any validation error it returns the list of
 // errors and no days — nothing is applied.
 func expandBulk(req client.BulkRequest) (days []store.Day, skipped int, errs []string) {
+	// DoS guards: reject oversized inputs before doing any expansion.
+	if len(req.Days) > maxBulkDays {
+		return nil, 0, []string{fmt.Sprintf("too many explicit days (%d); limit is %d", len(req.Days), maxBulkDays)}
+	}
+	if len(req.Ranges) > maxBulkRanges {
+		return nil, 0, []string{fmt.Sprintf("too many ranges (%d); limit is %d", len(req.Ranges), maxBulkRanges)}
+	}
+
 	byDate := map[string]string{}
 	order := []string{}
 	total := 0
 
 	for i, d := range req.Days {
+		if len(errs) >= maxBulkErrors {
+			errs = append(errs, "too many errors; aborting")
+			return nil, 0, errs
+		}
 		if !validISODate(d.Date) {
 			errs = append(errs, fmt.Sprintf("day %d: invalid date %q (want YYYY-MM-DD)", i+1, d.Date))
 			continue
@@ -77,6 +91,9 @@ func expandBulk(req client.BulkRequest) (days []store.Day, skipped int, errs []s
 			continue
 		}
 		for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
+			if total > maxBulkDays {
+				break // cap reached; the check below reports it
+			}
 			date := d.Format("2006-01-02")
 			if !rg.IncludeWeekends && (d.Weekday() == time.Saturday || d.Weekday() == time.Sunday) {
 				skipped++

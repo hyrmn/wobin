@@ -83,16 +83,32 @@ type loginThrottle struct {
 	states map[string]*throttleState
 }
 
+// dummyPasswordHash is compared against on the missing-user login path to
+// equalize response timing (user enumeration defense).
+var dummyPasswordHash = func() []byte {
+	h, err := bcrypt.GenerateFromPassword([]byte("wobin-dummy-password"), bcrypt.DefaultCost)
+	if err != nil {
+		panic(err) // static input; cannot fail in practice
+	}
+	return h
+}()
+
 func newLoginThrottle() *loginThrottle {
 	return &loginThrottle{states: map[string]*throttleState{}}
 }
 
 func throttleKey(r *http.Request, email string) string {
 	ip := r.RemoteAddr
-	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
-		ip = strings.TrimSpace(strings.Split(fwd, ",")[0])
-	} else if host, _, err := net.SplitHostPort(ip); err == nil {
+	if host, _, err := net.SplitHostPort(ip); err == nil {
 		ip = host // ignore the per-connection source port
+	}
+	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
+		// Only the LAST entry is appended by the trusted proxy (Caddy);
+		// earlier entries are client-controlled and must not be trusted.
+		parts := strings.Split(fwd, ",")
+		if last := strings.TrimSpace(parts[len(parts)-1]); last != "" {
+			ip = last
+		}
 	}
 	return ip + "|" + strings.ToLower(strings.TrimSpace(email))
 }
@@ -101,8 +117,23 @@ func throttleKey(r *http.Request, email string) string {
 func (t *loginThrottle) locked(key string) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	t.pruneLocked()
 	st, ok := t.states[key]
 	return ok && time.Now().Before(st.lockedTo)
+}
+
+// pruneLocked evicts expired states so spoofed keys cannot grow the map
+// without bound. Callers must hold t.mu.
+func (t *loginThrottle) pruneLocked() {
+	if len(t.states) < 512 {
+		return
+	}
+	now := time.Now()
+	for k, st := range t.states {
+		if now.After(st.lockedTo) && now.Sub(st.lastFail) > throttleLockout {
+			delete(t.states, k)
+		}
+	}
 }
 
 // fail records a failed attempt, possibly locking the key.
@@ -157,7 +188,15 @@ func (s *Server) postLogin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
-	if u == nil || bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
+	if u == nil {
+		// Burn comparable time on the missing-user path so unknown emails
+		// are not distinguishable by response timing.
+		_ = bcrypt.CompareHashAndPassword(dummyPasswordHash, []byte(password))
+		s.throttle.fail(key)
+		s.renderLoginError(w, r, "Email or password is incorrect.")
+		return
+	}
+	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
 		s.throttle.fail(key)
 		s.renderLoginError(w, r, "Email or password is incorrect.")
 		return
