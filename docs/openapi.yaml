@@ -1,0 +1,249 @@
+openapi: 3.1.0
+info:
+  title: Wo Bin API
+  version: 1.0.0
+  description: |
+    API v1. Dates are strict, real ISO calendar dates (YYYY-MM-DD), without
+    timezone components. Bulk requests validate atomically: any validation
+    failure rejects the entire request without writes. Bulk ranges are inclusive,
+    limited to 366 calendar days each; the total expanded input is limited to
+    10,000 days. Explicit days are never weekend-skipped. Overlapping items
+    are processed in array order, with the last value winning.
+servers:
+  - url: /
+security:
+  - bearerPAT: []
+paths:
+  /api/v1/me:
+    get:
+      operationId: getMe
+      summary: Return the authenticated user
+      responses:
+        '200':
+          description: Authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/days/{date}:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        description: Strict real date in YYYY-MM-DD format.
+        schema:
+          $ref: '#/components/schemas/Date'
+    put:
+      operationId: putDay
+      summary: Create or overwrite a day's status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetDayRequest'
+      responses:
+        '204':
+          description: Day saved; response has no body.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteDay
+      summary: Clear a day's status
+      description: Idempotent; returns 204 whether or not an entry existed.
+      responses:
+        '204':
+          description: Day cleared or was already absent; response has no body.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/days:
+    get:
+      operationId: listDays
+      summary: List entries within an inclusive date range
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Inclusive start date; both bounds are required.
+          schema:
+            $ref: '#/components/schemas/Date'
+        - name: to
+          in: query
+          required: true
+          description: Inclusive end date; must be on or after from.
+          schema:
+            $ref: '#/components/schemas/Date'
+      responses:
+        '200':
+          description: Matching entries (empty list when no entries exist).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/days/bulk:
+    post:
+      operationId: bulkDays
+      summary: Apply explicit days and/or inclusive ranges atomically
+      description: |
+        Omitted days and ranges are allowed and treated as empty. A range's
+        includeWeekends defaults to false. skipped counts excluded weekends
+        from ranges only. The 10,000 cap counts expanded inputs before
+        overlapping dates are deduplicated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkRequest'
+      responses:
+        '200':
+          description: Number of unique dates applied and excluded weekend days.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerPAT:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Send as `Bearer wob_<url-safe token>`.'
+      x-bearer-prefix: 'Bearer '
+      x-token-format: 'wob_<url-safe>'
+  schemas:
+    Date:
+      type: string
+      format: date
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      description: Must be a real calendar date; impossible dates are rejected.
+      examples: ['2026-11-30']
+    Status:
+      type: string
+      enum: [home, office, vacation, sick]
+    User:
+      type: object
+      required: [id, email, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+        name:
+          type: string
+    Day:
+      type: object
+      required: [date, status]
+      properties:
+        date:
+          $ref: '#/components/schemas/Date'
+        status:
+          $ref: '#/components/schemas/Status'
+    DayList:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/Day'
+    SetDayRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+    BulkRange:
+      type: object
+      required: [from, to, status]
+      properties:
+        from:
+          $ref: '#/components/schemas/Date'
+        to:
+          $ref: '#/components/schemas/Date'
+        status:
+          $ref: '#/components/schemas/Status'
+        includeWeekends:
+          type: boolean
+          default: false
+    BulkRequest:
+      type: object
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/Day'
+        ranges:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkRange'
+      description: |
+        Each range must have from <= to and span at most 366 inclusive days.
+        The combined expanded input (including overlaps) may not exceed 10,000
+        days. Validation is all-or-nothing. Ranges crossing year boundaries
+        are processed normally.
+    BulkResponse:
+      type: object
+      required: [applied, skipped]
+      properties:
+        applied:
+          type: integer
+        skipped:
+          type: integer
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [validation, auth, not_found, internal]
+            message:
+              type: string
+  responses:
+    ValidationError:
+      description: Invalid JSON, date, status, range, or bulk limit.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    AuthError:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InternalError:
+      description: Unexpected server or storage failure.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

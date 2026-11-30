@@ -23,7 +23,7 @@ Error codes are a fixed set:
 | PUT | `/api/v1/days/{date}` | `{"status":"home"}` | upsert; **overwrites on repeat**; 204 on success |
 | DELETE | `/api/v1/days/{date}` | — | clear a day; **idempotent — always 204, even if no entry existed** |
 | GET | `/api/v1/days?from=YYYY-MM-DD&to=YYYY-MM-DD` | — | list entries `{"days":[{"date":"…","status":"…"}]}` (also powers CLI month/year). **Both `from` and `to` required (400 if missing); span ≤ 366 days.** |
-| POST | `/api/v1/days/bulk` | `{"days":[{"date","status"}…], "ranges":[{"from","to","status","includeWeekends"}…]}` | **atomic**: validate everything first; if anything is invalid, 400 with per-row errors and NOTHING written. Otherwise expand ranges, apply in one tx → `{"applied":N,"skipped":M}` |
+| POST | `/api/v1/days/bulk` | `{"days":[{"date","status"}…], "ranges":[{"from","to","status","includeWeekends"}…]}` | **atomic**: validate everything first; if anything is invalid, 400 validation error whose message lists every problem and NOTHING is written. Otherwise expand ranges, apply in one tx → `{"applied":N,"skipped":M}` |
 
 ## Examples
 

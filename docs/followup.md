@@ -73,3 +73,9 @@ The architect persona reviewed the plan + docs before heavy implementation. Disp
 - **Contract deviations: none.** Requests verified byte-identical to the Go client in tests: PUT `/api/v1/days/{date}` with `{"status":…}`; GET `/api/v1/days?from=…&to=…`; POST `/api/v1/days/bulk` with null-omitted `days`/`ranges` (matches Go `omitempty`); error envelope parsed into `ApiException {Code, ApiMessage, StatusCode}`.
 - **Tests**: 6 xUnit tests, no live server — a fake `DelegatingHandler` records method/path+query/Bearer/body and returns canned responses. Covers set, month list (from/to), range bulk (ranges array), bulk CSV days (days array), whoami, and a 401 envelope parsing into `ApiException` with `Code == "auth"`.
 - **Verification**: `dotnet build` 0 warnings/0 errors, `dotnet test` 6/6 green, `dotnet format --verify-no-changes` clean. Also smoke-tested against a local fake HTTP server: month grid and year table render with Spectre markup/legend.
+
+## Wave 3 (tool-engineer)
+
+- Added `docs/openapi.yaml` from the API handlers, shared JSON structs, docs contract, and API/bulk integration tests; documented all five routes, PAT auth, exact status/error enums, date/range rules, bulk atomicity/cap, and weekend default.
+- Verified endpoint outcomes and validation against `api.go`, `bulk.go`, `api_test.go`, and `bulk_test.go`; source model fields and JSON names checked in `internal/client/types.go`.
+- Mismatch: `docs/api.md` says bulk failures include “per-row errors”; JSON API implementation joins validation messages into one `error.message` string, not a row-error array. Spec reflects implementation. No other contract mismatch found.
