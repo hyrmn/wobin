@@ -1,0 +1,27 @@
+- generic [active] [ref=f7e1]:
+  - link "Skip to content" [ref=f7e2] [cursor=pointer]:
+    - /url: "#main"
+  - main [ref=f7e3]:
+    - generic [ref=f7e4]:
+      - generic [ref=f7e5]: Wo Bin
+      - paragraph [ref=f7e11]: One account, one year of work days.
+    - generic [ref=f7e12]:
+      - heading "Create your account" [level=1] [ref=f7e13]
+      - generic [ref=f7e14]:
+        - generic [ref=f7e15]:
+          - generic [ref=f7e16]: Name
+          - textbox "Name" [ref=f7e17]
+        - generic [ref=f7e18]:
+          - generic [ref=f7e19]: Email
+          - generic [ref=f7e20]: The address you sign in with.
+          - textbox "Email" [ref=f7e21]
+        - generic [ref=f7e22]:
+          - generic [ref=f7e23]: Password
+          - list [ref=f7e24]:
+            - listitem [ref=f7e25]: At least 8 characters
+          - textbox "Password" [ref=f7e26]
+        - button "Create account" [ref=f7e27] [cursor=pointer]
+      - paragraph [ref=f7e28]:
+        - text: Already registered?
+        - link "Sign in" [ref=f7e29] [cursor=pointer]:
+          - /url: /login

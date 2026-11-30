@@ -13,16 +13,18 @@
     <h2 class="card-title">Date ranges</h2>
     <p class="card-note">Each row applies one status to every day from start to end. Saturdays and Sundays are skipped unless you include them.</p>
 
-    <form hx-post="/bulk/ranges" hx-target="#bulk-result" hx-swap="innerHTML" class="mt-4">
+    <form hx-post="/bulk/ranges" hx-target="#bulk-result" hx-swap="innerHTML"
+          data-bulk-ranges class="mt-4">
+      <p class="error-banner" data-bulk-error role="alert" hidden></p>
       <template x-for="(row, i) in rows" :key="i">
         <div class="range-row">
           <div class="field">
             <label class="field-label" :for="'from-' + i">Start</label>
-            <input class="field-input" type="date" :id="'from-' + i" :name="'from-' + i" x-model="row.from" required>
+            <input class="field-input" type="date" :id="'from-' + i" :name="'from-' + i" x-model="row.from">
           </div>
           <div class="field">
             <label class="field-label" :for="'to-' + i">End</label>
-            <input class="field-input" type="date" :id="'to-' + i" :name="'to-' + i" x-model="row.to" required>
+            <input class="field-input" type="date" :id="'to-' + i" :name="'to-' + i" x-model="row.to">
           </div>
           <div class="field">
             <label class="field-label" :for="'status-' + i">Status</label>
@@ -84,6 +86,52 @@ function bulk() {
     }
   };
 }
+
+/* The server stops reading rows at the first empty one, so a gap would
+   silently drop everything below it. Cancel the request instead and say
+   what is wrong. */
+function bulkRowError(rows) {
+  var firstEmpty = -1;
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var empty = !row.from && !row.to;
+    if (empty) {
+      if (firstEmpty < 0) firstEmpty = i;
+      continue;
+    }
+    if (firstEmpty >= 0) {
+      return 'Row ' + (firstEmpty + 1) + ' is empty. Fill it in or remove it before the row below.';
+    }
+    if (!row.from) return 'Row ' + (i + 1) + ' needs a start date.';
+    if (!row.to) return 'Row ' + (i + 1) + ' needs an end date.';
+  }
+  return '';
+}
+
+document.addEventListener('htmx:configRequest', function (event) {
+  var form = event.target;
+  if (!form || !form.hasAttribute || !form.hasAttribute('data-bulk-ranges')) return;
+
+  var rows = Array.prototype.map.call(form.querySelectorAll('.range-row'), function (row) {
+    var dates = row.querySelectorAll('input[type="date"]');
+    return { from: dates[0] ? dates[0].value : '', to: dates[1] ? dates[1].value : '' };
+  });
+
+  var box = form.querySelector('[data-bulk-error]');
+  var message = bulkRowError(rows);
+  if (message) {
+    event.preventDefault();
+    if (box) {
+      box.textContent = message;
+      box.removeAttribute('hidden');
+    }
+    return;
+  }
+  if (box) {
+    box.textContent = '';
+    box.setAttribute('hidden', '');
+  }
+});
 </script>
 {{end}}
 

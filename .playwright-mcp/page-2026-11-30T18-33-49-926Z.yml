@@ -1,0 +1,141 @@
+- generic [active] [ref=f18e1]:
+  - link "Skip to content" [ref=f18e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=f18e3]:
+    - generic [ref=f18e4]:
+      - link "Wo Bin" [ref=f18e5] [cursor=pointer]:
+        - /url: /
+      - button "Log out" [ref=f18e12] [cursor=pointer]
+  - main [ref=f18e13]:
+    - generic [ref=f18e15]:
+      - link "Previous month" [ref=f18e16] [cursor=pointer]:
+        - /url: /?month=2026-10
+      - generic [ref=f18e19]:
+        - heading "November 2026" [level=1] [ref=f18e20]
+        - link "Jump to today" [ref=f18e21] [cursor=pointer]:
+          - /url: /
+      - link "Next month" [ref=f18e22] [cursor=pointer]:
+        - /url: /?month=2026-12
+    - generic [ref=f18e26]:
+      - generic [ref=f18e27]: Mo
+      - generic [ref=f18e28]: Tu
+      - generic [ref=f18e29]: We
+      - generic [ref=f18e30]: Th
+      - generic [ref=f18e31]: Fr
+      - generic [ref=f18e32]: Sa
+      - generic [ref=f18e33]: Su
+      - generic [aria-hidden] [ref=f18e34] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e35] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e36] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e37] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e38] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e39] [cursor=pointer]
+      - button "2026-11-01, no status, weekend" [ref=f18e40] [cursor=pointer]:
+        - generic [ref=f18e41]: "1"
+      - button "2026-11-02, no status" [ref=f18e42] [cursor=pointer]:
+        - generic [ref=f18e43]: "2"
+      - button "2026-11-03, office" [ref=f18e44] [cursor=pointer]:
+        - generic [ref=f18e45]: "3"
+        - generic [ref=f18e46]: office
+      - button "2026-11-04, vacation" [ref=f18e47] [cursor=pointer]:
+        - generic [ref=f18e48]: "4"
+        - generic [ref=f18e49]: vacation
+      - button "2026-11-05, sick" [ref=f18e50] [cursor=pointer]:
+        - generic [ref=f18e51]: "5"
+        - generic [ref=f18e52]: sick
+      - button "2026-11-06, home" [ref=f18e53] [cursor=pointer]:
+        - generic [ref=f18e54]: "6"
+        - generic [ref=f18e55]: home
+      - button "2026-11-07, no status, weekend" [ref=f18e56] [cursor=pointer]:
+        - generic [ref=f18e57]: "7"
+      - button "2026-11-08, no status, weekend" [ref=f18e58] [cursor=pointer]:
+        - generic [ref=f18e59]: "8"
+      - button "2026-11-09, office" [ref=f18e60] [cursor=pointer]:
+        - generic [ref=f18e61]: "9"
+        - generic [ref=f18e62]: office
+      - button "2026-11-10, office" [ref=f18e63] [cursor=pointer]:
+        - generic [ref=f18e64]: "10"
+        - generic [ref=f18e65]: office
+      - button "2026-11-11, vacation" [ref=f18e66] [cursor=pointer]:
+        - generic [ref=f18e67]: "11"
+        - generic [ref=f18e68]: vacation
+      - button "2026-11-12, no status" [ref=f18e69] [cursor=pointer]:
+        - generic [ref=f18e70]: "12"
+      - button "2026-11-13, no status" [ref=f18e71] [cursor=pointer]:
+        - generic [ref=f18e72]: "13"
+      - button "2026-11-14, no status, weekend" [ref=f18e73] [cursor=pointer]:
+        - generic [ref=f18e74]: "14"
+      - button "2026-11-15, no status, weekend" [ref=f18e75] [cursor=pointer]:
+        - generic [ref=f18e76]: "15"
+      - button "2026-11-16, no status" [ref=f18e77] [cursor=pointer]:
+        - generic [ref=f18e78]: "16"
+      - button "2026-11-17, no status" [ref=f18e79] [cursor=pointer]:
+        - generic [ref=f18e80]: "17"
+      - button "2026-11-18, no status" [ref=f18e81] [cursor=pointer]:
+        - generic [ref=f18e82]: "18"
+      - button "2026-11-19, no status" [ref=f18e83] [cursor=pointer]:
+        - generic [ref=f18e84]: "19"
+      - button "2026-11-20, no status" [ref=f18e85] [cursor=pointer]:
+        - generic [ref=f18e86]: "20"
+      - button "2026-11-21, no status, weekend" [ref=f18e87] [cursor=pointer]:
+        - generic [ref=f18e88]: "21"
+      - button "2026-11-22, no status, weekend" [ref=f18e89] [cursor=pointer]:
+        - generic [ref=f18e90]: "22"
+      - button "2026-11-23, no status" [ref=f18e91] [cursor=pointer]:
+        - generic [ref=f18e92]: "23"
+      - button "2026-11-24, no status" [ref=f18e93] [cursor=pointer]:
+        - generic [ref=f18e94]: "24"
+      - button "2026-11-25, no status" [ref=f18e95] [cursor=pointer]:
+        - generic [ref=f18e96]: "25"
+      - button "2026-11-26, no status" [ref=f18e97] [cursor=pointer]:
+        - generic [ref=f18e98]: "26"
+      - button "2026-11-27, no status" [ref=f18e99] [cursor=pointer]:
+        - generic [ref=f18e100]: "27"
+      - button "2026-11-28, no status, weekend" [ref=f18e101] [cursor=pointer]:
+        - generic [ref=f18e102]: "28"
+      - button "2026-11-29, no status, weekend" [ref=f18e103] [cursor=pointer]:
+        - generic [ref=f18e104]: "29"
+      - button "2026-11-30, no status" [ref=f18e105] [cursor=pointer]:
+        - generic [ref=f18e106]: "30"
+      - generic [aria-hidden] [ref=f18e107] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e108] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e109] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e110] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e111] [cursor=pointer]
+      - generic [aria-hidden] [ref=f18e112] [cursor=pointer]
+    - list "Legend and month totals" [ref=f18e113]:
+      - listitem [ref=f18e114]:
+        - text: Home
+        - generic [ref=f18e116]: "1"
+      - listitem [ref=f18e117]:
+        - text: Office
+        - generic [ref=f18e119]: "3"
+      - listitem [ref=f18e120]:
+        - text: Vacation
+        - generic [ref=f18e122]: "2"
+      - listitem [ref=f18e123]:
+        - text: Sick
+        - generic [ref=f18e125]: "1"
+      - listitem [ref=f18e126]: Weekend
+      - listitem [ref=f18e128]: Not set
+    - paragraph [ref=f18e130]: Tap a day to pick it, then choose where you worked that day.
+    - generic [ref=f18e132]:
+      - generic [ref=f18e133]:
+        - paragraph [ref=f18e134]:
+          - text: "Selected:"
+          - strong [ref=f18e135]: no day picked
+        - button "Clear" [disabled] [ref=f18e137]
+      - generic [ref=f18e138]:
+        - button "Home" [disabled] [ref=f18e140]
+        - button "Office" [disabled] [ref=f18e142]
+        - button "Vacation" [disabled] [ref=f18e144]
+        - button "Sick" [disabled] [ref=f18e146]
+  - navigation "Main" [ref=f18e147]:
+    - link "Calendar" [ref=f18e148] [cursor=pointer]:
+      - /url: /
+    - link "Bulk" [ref=f18e152] [cursor=pointer]:
+      - /url: /bulk
+    - link "Report" [ref=f18e156] [cursor=pointer]:
+      - /url: /report
+    - link "Settings" [ref=f18e159] [cursor=pointer]:
+      - /url: /settings

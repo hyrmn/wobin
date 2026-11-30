@@ -120,7 +120,7 @@ document.addEventListener('htmx:afterSwap', function (event) {
   <p class="text-sm text-grey">This is the only time the token is shown. Copy it now - if you lose it, revoke it and create another one.</p>
   <p class="token-secret" id="token-secret">{{.Data.Token}}</p>
   <div class="flex flex-wrap items-center gap-3">
-    <button type="button" class="btn" data-copy-token>Copy token</button>
+    <button type="button" class="btn copy-btn" data-copy-token>Copy token</button>
     <span class="copy-status" role="status" data-copy-status></span>
     <form method="dialog" class="ml-auto">
       <button type="submit" class="btn btn-primary">Done, I saved it</button>

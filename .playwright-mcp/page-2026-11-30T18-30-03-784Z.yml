@@ -1,0 +1,27 @@
+- generic [active] [ref=f13e1]:
+  - link "Skip to content" [ref=f13e2] [cursor=pointer]:
+    - /url: "#main"
+  - main [ref=f13e3]:
+    - generic [ref=f13e4]:
+      - generic [ref=f13e5]: Wo Bin
+      - paragraph [ref=f13e11]: Track where you work. Claim money back.
+    - generic [ref=f13e12]:
+      - heading "Sign in" [level=1] [ref=f13e13]
+      - generic [ref=f13e14]:
+        - generic [ref=f13e15]:
+          - generic [ref=f13e16]: Email
+          - generic [ref=f13e17]: The address you registered with.
+          - textbox "Email" [ref=f13e18]
+        - generic [ref=f13e19]:
+          - generic [ref=f13e20]: Password
+          - textbox "Password" [ref=f13e21]
+        - button "Sign in" [ref=f13e22] [cursor=pointer]
+      - paragraph [ref=f13e23]:
+        - text: No account yet?
+        - link "Create one" [ref=f13e24] [cursor=pointer]:
+          - /url: /register
+    - list "What you can record" [ref=f13e25]:
+      - listitem [ref=f13e26]: Home
+      - listitem [ref=f13e28]: Office
+      - listitem [ref=f13e30]: Vacation
+      - listitem [ref=f13e32]: Sick

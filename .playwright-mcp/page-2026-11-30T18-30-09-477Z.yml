@@ -1,0 +1,61 @@
+- generic [active] [ref=f14e1]:
+  - link "Skip to content" [ref=f14e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=f14e3]:
+    - generic [ref=f14e4]:
+      - link "Wo Bin" [ref=f14e5] [cursor=pointer]:
+        - /url: /
+      - button "Log out" [ref=f14e12] [cursor=pointer]
+  - main [ref=f14e13]:
+    - generic [ref=f14e14]:
+      - heading "Bulk edit" [level=1] [ref=f14e15]
+      - paragraph [ref=f14e16]: Fill a range once instead of tapping day by day. Today is 2026-11-30.
+    - generic [ref=f14e17]:
+      - heading "Date ranges" [level=2] [ref=f14e18]
+      - paragraph [ref=f14e19]: Each row applies one status to every day from start to end. Saturdays and Sundays are skipped unless you include them.
+      - generic [ref=f14e20]:
+        - generic [ref=f14e21]:
+          - generic [ref=f14e22]:
+            - generic [ref=f14e23]: Start
+            - textbox "Start" [ref=f14e24]
+          - generic [ref=f14e25]:
+            - generic [ref=f14e26]: End
+            - textbox "End" [ref=f14e27]
+          - generic [ref=f14e28]:
+            - generic [ref=f14e29]: Status
+            - combobox "Status" [ref=f14e30]:
+              - option "Home"
+              - option "Office"
+              - option "Vacation" [selected]
+              - option "Sick"
+          - generic [ref=f14e32]:
+            - checkbox "Include weekends" [ref=f14e33]
+            - text: Include weekends
+        - generic [ref=f14e34]:
+          - button "Add another row" [ref=f14e35] [cursor=pointer]
+          - button "Apply ranges" [ref=f14e36] [cursor=pointer]
+    - generic [ref=f14e37]:
+      - heading "CSV import" [level=2] [ref=f14e38]
+      - paragraph [ref=f14e39]:
+        - text: "The template has one day per row:"
+        - code [ref=f14e40]: date,status
+        - text: ", for example"
+        - code [ref=f14e41]: 2026-12-24,vacation
+        - text: . Every row is checked before anything is saved.
+      - generic [ref=f14e42]:
+        - link "Download template" [ref=f14e43] [cursor=pointer]:
+          - /url: /bulk/template.csv
+        - generic [ref=f14e44]:
+          - generic [ref=f14e45]:
+            - generic [ref=f14e46]: CSV file
+            - button "CSV file" [ref=f14e47]
+          - button "Upload CSV" [ref=f14e48] [cursor=pointer]
+  - navigation "Main" [ref=f14e49]:
+    - link "Calendar" [ref=f14e50] [cursor=pointer]:
+      - /url: /
+    - link "Bulk" [ref=f14e54] [cursor=pointer]:
+      - /url: /bulk
+    - link "Report" [ref=f14e58] [cursor=pointer]:
+      - /url: /report
+    - link "Settings" [ref=f14e61] [cursor=pointer]:
+      - /url: /settings

@@ -41,6 +41,19 @@ The architect persona reviewed the plan + docs before heavy implementation. Disp
 
 **Ignored (correct as designed):** single module / stdlib mux / single-conn pool + WAL; hard DELETE (no soft deletes); PK `(user_id, date)` as covering index; CSP/HSTS/rate-limit hardening not in v1.
 
+## Wave 2 (frontend)
+
+- **AA green bump:** `--color-status-office` `#16a34a` → `#15803d` (white text on green-600 is 3.3:1; green-700 is 4.9:1, meets AA for the 8px cell labels).
+- **`POST /days` carries a hidden `month=YYYY-MM` field** with the visible month so the swapped grid never jumps months; backend honors it.
+- **TokenView consumed exactly** as `{ID int64; Name string; CreatedAt string; LastUsedAt *string}`; settings renders `LastUsedAt` as "never" when nil.
+- **Token reveal pattern:** `POST /settings/tokens` returns only the `token-reveal` partial; the list refreshes itself via `GET /settings` + `hx-select="#token-list"`.
+- **CSRF field fix:** `{{csrfField .Request}}` was embedded inside a `value` attribute in login/register **and** the base.html logout form (rendered an `<input>` inside an attribute). Replaced with the bare template call, which emits the full hidden input.
+- **Validation-script recursion fix:** `input.checkValidity()` re-fires the `invalid` event → infinite recursion. Switched to `input.validity.valid` (the modern-web-guidance reference pattern).
+- **Small-viewport day labels:** `.day-label` 7.5px / `letter-spacing: 0`, `.day-grid` gap 2px, calendar padding `p-1.5 md:p-3`, 6.5px labels below 380px — VACATION no longer touches cell edges down to 320px.
+- **Bulk row guard:** Alpine's `x-on:htmx:configRequest` never fires (namespaced event not parsed); a document-level `htmx:configRequest` listener validates rows and `preventDefault()`s the request, with a `role="alert"` error banner. `required` removed from range-row date inputs.
+- **Copy button:** added the `copy-btn` class so the `.copy-btn[data-copied]`/`[data-failed]` state colors actually match.
+- **Modern Web Guidance applied:** `dialog` (native showModal, no manual focus trap, overscroll-behavior pair), `copy-button` (live-region bubble outside the button, never disabled, data-copied/data-failed), `accessibility` (outline+offset focus, ≥24px targets, label-for pairing), `validate-input-after-interaction` (`:user-invalid`, `validity.valid`, data-error→aria-describedby only while invalid).
+
 ## Wave 2 (backend)
 
 - **Login throttle**: in-memory, key = client IP + lowercased email (source port stripped via `net.SplitHostPort`, X-Forwarded-For honored first). 5 failures within the window → 10-minute lockout; success resets the counter. Per-process only (fine for v1 single instance).

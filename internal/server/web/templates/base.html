@@ -20,7 +20,9 @@
    never announced. */
 (function () {
   function sync(input) {
-    var invalid = !input.checkValidity();
+    /* validity.valid, not checkValidity(): the latter fires the 'invalid'
+       event again and would recurse forever. */
+    var invalid = !input.validity.valid;
     input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
     var errorId = input.dataset.error;
     if (!errorId) return;
