@@ -18,6 +18,7 @@
       <p class="error-banner" data-bulk-error role="alert" hidden></p>
       <template x-for="(row, i) in rows" :key="i">
         <div class="range-row">
+          <h3 class="field-label" x-text="'Row ' + (i + 1)"></h3>
           <div class="field">
             <label class="field-label" :for="'from-' + i">Start</label>
             <input class="field-input" type="date" :id="'from-' + i" :name="'from-' + i" x-model="row.from">
@@ -29,6 +30,7 @@
           <div class="field">
             <label class="field-label" :for="'status-' + i">Status</label>
             <select class="field-input" :id="'status-' + i" :name="'status-' + i" x-model="row.status">
+              <option value="" disabled hidden>Choose a status…</option>
               <option value="home">Home</option>
               <option value="office">Office</option>
               <option value="vacation">Vacation</option>
@@ -75,10 +77,10 @@
 <script>
 function bulk() {
   return {
-    rows: [{ from: '', to: '', status: 'vacation', weekends: false }],
+    rows: [{ from: '', to: '', status: '', weekends: false }],
 
     add() {
-      this.rows.push({ from: '', to: '', status: 'vacation', weekends: false });
+      this.rows.push({ from: '', to: '', status: '', weekends: false });
     },
 
     remove(index) {
@@ -104,6 +106,7 @@ function bulkRowError(rows) {
     }
     if (!row.from) return 'Row ' + (i + 1) + ' needs a start date.';
     if (!row.to) return 'Row ' + (i + 1) + ' needs an end date.';
+    if (!row.status) return 'Row ' + (i + 1) + ' needs a status.';
   }
   return '';
 }
@@ -114,7 +117,8 @@ document.addEventListener('htmx:configRequest', function (event) {
 
   var rows = Array.prototype.map.call(form.querySelectorAll('.range-row'), function (row) {
     var dates = row.querySelectorAll('input[type="date"]');
-    return { from: dates[0] ? dates[0].value : '', to: dates[1] ? dates[1].value : '' };
+    var sel = row.querySelector('select');
+    return { from: dates[0] ? dates[0].value : '', to: dates[1] ? dates[1].value : '', status: sel ? sel.value : '' };
   });
 
   var box = form.querySelector('[data-bulk-error]');

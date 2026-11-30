@@ -6,13 +6,16 @@ package main
 import (
 	"bufio"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/term"
@@ -20,7 +23,7 @@ import (
 	"wobin/internal/server"
 	"wobin/internal/server/store"
 
-	_ "time/tzdata" // static binary: carry zone data for Europe/Berlin
+	_ "time/tzdata" // embed zone data for the static image
 )
 
 func main() {
@@ -48,10 +51,31 @@ func serve() {
 	}
 	defer srv.Close()
 
-	slog.Info("wobin-server listening", "addr", cfg.Addr, "db", cfg.DBPath)
-	if err := http.ListenAndServe(cfg.Addr, srv.Handler()); err != nil {
-		slog.Error("server stopped", "err", err)
-		os.Exit(1)
+	// Graceful shutdown so Docker/systemd restarts never interrupt a
+	// WAL checkpoint mid-write.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	hs := &http.Server{Addr: cfg.Addr, Handler: srv.Handler()}
+	done := make(chan struct{})
+	go func() {
+		slog.Info("wobin-server listening", "addr", cfg.Addr, "db", cfg.DBPath)
+		if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("server stopped", "err", err)
+		}
+		close(done)
+	}()
+
+	select {
+	case <-ctx.Done():
+		slog.Info("shutdown signal received")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := hs.Shutdown(shutdownCtx); err != nil {
+			slog.Error("graceful shutdown failed", "err", err)
+			os.Exit(1)
+		}
+	case <-done:
 	}
 }
 

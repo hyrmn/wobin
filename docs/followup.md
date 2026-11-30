@@ -100,3 +100,60 @@ The architect persona reviewed the plan + docs before heavy implementation. Disp
 - **Full regression green**: `go vet`, `go test ./...`, `dotnet test` 6/6, `make assets`.
 - **Flake fixed at app level** (settings list-refresh race): the token list was refreshed via `htmx.ajax` immediately after create, which could swap `#token-list` mid-revoke and reset the two-step confirm state; refresh now happens on dialog close (build agent applied; spec hardened to await the swap before interacting).
 - **Known low issues**: (1) UI copy doesn't explain that day selection toggles and survives status changes — "tap → Clear → tap same day" deselects; (2) e2e DB accumulates stray token rows from failed runs (reset `/tmp/wobin-e2e.db` to clean).
+
+## Wave 4 (reviews folded in)
+
+Reviewer (diff), ui (design/a11y), and security-auditor findings applied by the build agent:
+
+- **TouchToken debounced** (5 min): API reads no longer grow the WAL on every request (reviewer High).
+- **Strict JSON decoding**: `DisallowUnknownFields` + single-value body check on PUT /days and POST /days/bulk (reviewer High).
+- **Bulk page "today" + report/calendar contexts** use `cfg.Location`/request context instead of `time.Now()`/`context.Background()` (reviewer High/Medium).
+- **CSV template example row** now derives from today instead of a hardcoded date (reviewer Low).
+- **Go CLI bulk CSV** now enforces canonical `YYYY-MM-DD` (round-trip check) like the server and the C# CLI (reviewer Low).
+- **Calendar a11y/UX**: day cells carry human-readable `aria-label`s; compact labels HOME/OFF/VAC/SICK at readable sizes; `role="status"` announcements on set/clear ("Set 10 June to Home"); **Clear now resets the selection** (the "tap → Clear → tap same day" trap is gone — behavior change, e2e spec updated); help copy mentions the deselect tap; weekend column headers use full grey (65% alpha failed AA on cream).
+- **Bulk form**: rows are numbered ("Row N"), status defaults to an explicit "Choose a status…" placeholder (no more silent vacation default), guard flags missing status.
+- **Register**: name field now `required`. **Settings dialog**: `h1`→`h2`. **Report table**: `.table-scroll` is keyboard-scrollable (`tabindex`, `role="region"`, label).
+- **Deferred (documented)**: report server-side totals + year links (page depends on JS for totals today); CLI fallback-error message unification; pastel empty states; tap-target audit of Clear/generic buttons.
+- **CLI timezone decision**: the month-grid weekday math is zone-independent (weekdays of calendar dates are absolute), so no CLI zone changes were made; the server's `WOBIN_TZ` (default Europe/Berlin) governs web "today". Documented, revisit if a CLI user reports off-by-one near midnight.
+
+## Wave 5 (deploy)
+
+- Graceful shutdown added to `wobin-server` (SIGINT/SIGTERM → `http.Server.Shutdown`, 10s timeout) so Docker/systemd restarts never interrupt WAL checkpoints.
+- Deploy artifacts: `Dockerfile` (node → golang → distroless nonroot, assets built in-container), `docker-compose.yml` (wobin + Caddy, bind mount `/opt/wobin/data` chowned 65532), `Caddyfile` (TLS + HSTS/nosniff/frame-deny/referrer headers), `deploy/wobin.service` (hardened systemd unit), `deploy/backup.sh` (nightly sqlite `.backup` + retention).
+- Not verified here: an actual `docker compose build` (needs Docker; run on the VPS or locally with Docker installed).
+
+## Wave 3 (qa)
+
+Independent end-to-end verification of the frontend through the real UI (Playwright, Chromium). All green at time of writing: 28/28 e2e, `go vet ./...`, `go test ./...`, `dotnet test` 6/6, `make assets`.
+
+### Spec inventory (tests/e2e/)
+
+- `playwright.config.ts` — `workers: 1` (all specs share `/tmp/wobin-e2e.db`, writes must not interleave), `trace: retain-on-failure`, two projects (mobile 390×844, desktop 1280×800), and **two webServers**: 8080 with `WOBIN_DEV_AUTH_BYPASS=true` + `WOBIN_REGISTRATION=true`, and 8081 **without** the bypass so auth runs against real sessions and the `requireUser` redirect. Both share the same SQLite file (WAL + busy_timeout makes this safe).
+- `smoke.spec.ts` (pre-existing, untouched) — login page heading, month grid renders.
+- `auth.spec.ts` (port 8081, both viewports) — unauth `/` → redirect `/login`; empty submit blocked client-side (`validationMessage`); register success → `/` with Log out; duplicate email → "That email is already registered."; wrong password → inline error, no redirect; correct login → `/`; logout destroys the session (`/` redirects to `/login` again); authenticated chrome adapts to viewport (`nav.mobile-nav` vs `.app-header nav`).
+- `calendar.spec.ts` (both viewports) — set day → status button → `data-status` + `day--office` class + legend count updates; overwrite with second status (selection survives the htmx swap); clear reverts; tap-tap deselects (re-asserts "no day picked" and disabled buttons); prev/next month nav (June↔July 2026, first `data-date` is the 1st); status persists across reload; each test leaves the month clean.
+- `bulk.spec.ts` (both viewports) — add/remove range rows; incomplete-row guard: 3 rows with an empty middle → `[data-bulk-error]` shows "Row 2 is empty. Fill it in or remove it before the row below." and **zero POSTs** (request listener count, no result card); removing the empty row unblocks → "Done", "Applied 5 day(s)" (Mon 2–Fri 6 Nov 2026, weekends skipped); CSV upload via `setInputFiles` buffer → "Done", "Applied 2 day(s)".
+- `settings.spec.ts` (both viewports) — create → `<dialog>` visible with `wob_…` secret; Copy → `data-copied` attribute, background turns office green `rgb(21, 128, 61)`, "Copied" bubble, clipboard contains the exact token (context permissions `clipboard-read`/`clipboard-write`); "Done, I saved it" closes and wipes the reveal; row appears; two-step revoke: Revoke → Keep cancels, Revoke → "Yes, revoke" removes the row.
+- `report.spec.ts` (both viewports) — seeds Mon 3–Wed 5 Mar 2025 (3 office days) through the real /bulk UI; `/report?year=2025` renders 12 month rows, March = `0,3,0,0`, footer totals = client-side sum of rows (asserted both by sum and absolute); year nav ±1; `Download CSV` link href correct; `page.request.get('/report.csv?year=2025')` → 200, `text/csv`, body has header + `March,0,3,0,0` + `Total,0,3,0,0`.
+
+Specs deliberately write to disjoint dates (calendar 2026-06, bulk 2026-11, report 2025-03) so runs are repeatable on the shared DB, including across viewports.
+
+### Runner note
+
+`make test-e2e` must keep passing `-c tests/e2e/playwright.config.ts`: Playwright only auto-discovers configs at the repo root, and this config lives in `tests/e2e/` (bar `npx playwright test` fails every test with "Cannot navigate to invalid URL"). Fixed in the Makefile this wave.
+
+### Flaky / fixed during verification
+
+- **Fixed (spec):** settings create flow raced the app's background token-list refresh (`htmx.ajax GET /settings` issued inside the reveal's `afterSwap` handler): a late swap of `#token-list` reset the two-step revoke state and stalled the confirm click. The spec no longer serialises on that refresh.
+- **Fixed (spec):** after a failed login POST the server re-renders the form with empty fields; the spec refills both fields before the successful retry.
+- **Fixed (spec):** `testDir` is relative to the config file, so it must be `.` (not `./tests/e2e`), and webServer `command` runs from the config's directory (hence `cd ../..`).
+- **Residual flake (none in final 40 settings-only runs + 3 full-suite runs):** none remaining.
+
+### App issues found (ranked)
+
+1. **Medium — settings token-list refresh occasionally never issues its request.** Trace evidence (captured twice): the create POST succeeds, the reveal dialog opens (so the `afterSwap` handler ran), but no second `GET /settings` appears in the network log — the background refresh that adds the new row to the list silently no-ops. Recoverable by reload (token is created server-side; the secret is shown once regardless). Likely `htmx.ajax` being dropped when called synchronously during the `afterSwap` dispatch; a deferred refresh (e.g. on dialog close, or `setTimeout`/`htmx:afterSettle`) would avoid it. Spec carries a reload fallback and reports rather than masks anything else.
+2. **Low — revoke leaves no feedback on failure paths.** If `POST /settings/tokens/revoke` ever fails, the row simply stays; there is no error surface in the token list. Not exercised (no injected failure), noted from code reading.
+3. **Low — UI copy on the calendar.** "Tap a day to pick it, then choose where you worked that day" doesn't mention that the selection survives status changes/grid swaps and that re-tapping the same day deselects it, so "tap → Clear → tap same day" deselects instead of re-selecting. Behaviour is consistent, the hint is just incomplete.
+4. **Low — failed e2e runs leave residue in `/tmp/wobin-e2e.db`** (a created-but-unrevoked token row, registered auth users on 8081). Specs are written to be leftover-tolerant (unique emails, name-filtered token rows, date-scoped months), but a periodic `rm /tmp/wobin-e2e.db*` keeps runs pristine.
+
+Verification method note: day-tap/Alpine behaviour was additionally reproduced manually in a live browser (clicks work on fresh and swapped grids) before blaming the app; the two real app findings above are backed by traces/network logs, not guesswork.

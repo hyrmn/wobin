@@ -497,9 +497,8 @@
     letter-spacing: 0.02em;
   }
 
-  .day-head.is-weekend {
-    color: color-mix(in srgb, var(--color-grey) 65%, transparent);
-  }
+  /* Weekend headers keep full grey (65% alpha fails AA on the cream
+     background); the grey cell background already signals weekends. */
 
   .day {
     position: relative;

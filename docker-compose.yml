@@ -1,0 +1,29 @@
+services:
+  wobin:
+    build: .
+    restart: unless-stopped
+    volumes:
+      # Bind mount so a non-root container user can write the SQLite file:
+      #   mkdir -p /opt/wobin/data && chown -R 65532:65532 /opt/wobin/data
+      - /opt/wobin/data:/data
+    environment:
+      WOBIN_DB_PATH: /data/wobin.db
+      WOBIN_BASE_URL: https://wobin.example.com
+      WOBIN_COOKIE_SECURE: "true"
+      WOBIN_REGISTRATION: "closed" # open during onboarding, then close
+      WOBIN_TZ: Europe/Berlin
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+volumes:
+  caddy-data:

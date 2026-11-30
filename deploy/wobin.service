@@ -1,0 +1,27 @@
+[Unit]
+Description=Wo Bin
+After=network.target
+
+[Service]
+Type=simple
+User=wobin
+Group=wobin
+WorkingDirectory=/opt/wobin
+Environment=WOBIN_DB_PATH=/opt/wobin/wobin.db
+Environment=WOBIN_BASE_URL=https://wobin.example.com
+Environment=WOBIN_COOKIE_SECURE=true
+Environment=WOBIN_REGISTRATION=closed
+Environment=WOBIN_TZ=Europe/Berlin
+ExecStart=/opt/wobin/wobin-server serve
+Restart=on-failure
+RestartSec=2
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/wobin
+
+[Install]
+WantedBy=multi-user.target

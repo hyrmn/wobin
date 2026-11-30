@@ -118,7 +118,7 @@ document.addEventListener('htmx:afterSwap', function (event) {
 {{/* One-time reveal of a freshly created token. */}}
 {{define "token-reveal"}}
 <dialog id="token-reveal-dialog" aria-labelledby="token-reveal-title">
-  <h1 class="dialog-title" id="token-reveal-title">Your new token{{if .Data.Name}} "{{.Data.Name}}"{{end}}</h1>
+  <h2 class="dialog-title" id="token-reveal-title">Your new token{{if .Data.Name}} "{{.Data.Name}}"{{end}}</h2>
   <p class="text-sm text-grey">This is the only time the token is shown. Copy it now - if you lose it, revoke it and create another one.</p>
   <p class="token-secret" id="token-secret">{{.Data.Token}}</p>
   <div class="flex flex-wrap items-center gap-3">

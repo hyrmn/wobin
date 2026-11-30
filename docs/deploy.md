@@ -1,68 +1,26 @@
 # Deployment
 
-Target: **Hostinger VPS** (assumption: VPS, not shared hosting — a Go binary cannot run on shared hosting). SQLite lives on a volume; TLS terminates at Caddy.
+Target: **Hostinger VPS** (assumption: VPS, not shared hosting — a Go binary cannot run on shared hosting). SQLite lives on a bind-mounted host directory; TLS terminates at Caddy. The artifacts live in the repo: `Dockerfile`, `docker-compose.yml`, `Caddyfile`, `deploy/wobin.service`, `deploy/backup.sh`.
 
 ## Primary: Docker + Caddy
 
-```yaml
-# docker-compose.yml (sketch)
-services:
-  wobin:
-    build: .
-    restart: unless-stopped
-    volumes:
-      - wobin-data:/data
-    environment:
-      WOBIN_DB_PATH: /data/wobin.db
-      WOBIN_BASE_URL: https://wobin.example.com
-      WOBIN_COOKIE_SECURE: "true"
-      WOBIN_REGISTRATION: "closed"   # set after onboarding
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy-data:/data
-volumes:
-  wobin-data:
-  caddy-data:
+```sh
+# on the VPS, once:
+mkdir -p /opt/wobin/data && chown -R 65532:65532 /opt/wobin/data   # 65532 = distroless nonroot
+# edit docker-compose.yml (WOBIN_BASE_URL) and Caddyfile (domain), then:
+docker compose up -d --build
 ```
 
-Caddyfile:
-
-```
-wobin.example.com {
-    reverse_proxy wobin:8080
-}
-```
-
-Dockerfile: multi-stage — `node:24-alpine` (npm ci, vendor, Tailwind build) → `golang:1.27-alpine` (CGO_ENABLED=0 build) → `gcr.io/distroless/static` with the binary + embedded assets. SQLite runs fine from a non-root user on a distroless image.
+The compose file is the source of truth (see `docker-compose.yml`): wobin runs on the distroless `nonroot` image with `/data` mounted from `/opt/wobin/data` (bind mount + `chown` so a non-root container can write the SQLite file), Caddy terminates TLS with automatic certificates and adds HSTS/nosniff/frame-deny/referrer headers. The server performs graceful shutdown on SIGTERM, so `docker compose up -d` never interrupts a WAL checkpoint.
 
 ## Alternative: bare binary + systemd
 
-1. `make build` → `bin/wobin-server` (static linux/amd64).
-2. Copy to `/opt/wobin/wobin-server`.
-3. systemd unit (sketch):
+1. `make build` → `bin/wobin-server` (static linux/amd64, zone data embedded).
+2. `useradd --system wobin`, copy to `/opt/wobin/`.
+3. Install `deploy/wobin.service` to `/etc/systemd/system/`, fix the domain in `WOBIN_BASE_URL`, `systemctl enable --now wobin`.
+4. Caddy (apt or Docker) reverse-proxies `:8080` with automatic TLS (see `Caddyfile`).
 
-```ini
-[Unit]
-Description=Wo Bin
-After=network.target
-
-[Service]
-WorkingDirectory=/opt/wobin
-Environment=WOBIN_DB_PATH=/opt/wobin/wobin.db
-Environment=WOBIN_BASE_URL=https://wobin.example.com
-Environment=WOBIN_COOKIE_SECURE=true
-ExecStart=/opt/wobin/wobin-server serve
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-4. Caddy (apt install or docker) reverse-proxies `:8080` with automatic TLS.
+The unit runs as an unprivileged `wobin` user with `NoNewPrivileges`/`ProtectSystem=strict`/`ProtectHome`; `ReadWritePaths=/opt/wobin` is the only writable path.
 
 ## Environment variables
 

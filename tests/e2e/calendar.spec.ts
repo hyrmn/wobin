@@ -28,8 +28,7 @@ test("set, overwrite and clear a day", async ({ page }) => {
   await expect(selectedLabel(page)).toHaveText("10 Jun");
   await stateBtn(page, "clear").click();
   await expect(cell(page, DATE)).toHaveAttribute("data-status", "");
-  // The selection survives the htmx swap, so this second tap deselects.
-  await cell(page, DATE).click();
+  // Clear resets the selection too, so no deselect tap is needed.
   await expect(selectedLabel(page)).toHaveText("no day picked");
 
   // Baseline server-rendered legend counts for this month.

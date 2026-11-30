@@ -76,9 +76,14 @@ func (s *Store) TokenByHash(ctx context.Context, tokenHash string) (*Token, erro
 	return t, nil
 }
 
-// TouchToken records the current time as the token's last use.
+// TouchToken records the current time as the token's last use. Writes are
+// debounced: last_used_at is only bumped when it is unset or older than
+// 5 minutes, so every API read does not grow the WAL (see docs/followup.md).
 func (s *Store) TouchToken(ctx context.Context, tokenID int64) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE tokens SET last_used_at = ? WHERE id = ?`,
-		time.Now().UTC().Format(time.RFC3339), tokenID)
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE tokens SET last_used_at = ?
+		 WHERE id = ? AND (last_used_at IS NULL OR last_used_at < ?)`,
+		time.Now().UTC().Format(time.RFC3339), tokenID,
+		time.Now().UTC().Add(-5*time.Minute).Format(time.RFC3339))
 	return err
 }

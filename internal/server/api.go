@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -21,6 +22,21 @@ func writeAPIError(w http.ResponseWriter, status int, code, msg string) {
 	writeJSON(w, status, map[string]any{
 		"error": map[string]string{"code": code, "message": msg},
 	})
+}
+
+// decodeStrictJSON decodes r's body into v, rejecting unknown fields and
+// trailing content after the first JSON value.
+func decodeStrictJSON(r *http.Request, max int64, v any) error {
+	dec := json.NewDecoder(io.LimitReader(r.Body, max))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		return fmt.Errorf("invalid JSON body: %w", err)
+	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		return fmt.Errorf("body must contain a single JSON value")
+	}
+	return nil
 }
 
 // hashToken returns the sha256 hex of a full PAT secret.
@@ -80,8 +96,8 @@ func (s *Server) apiPutDay(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Status client.Status `json:"status"`
 	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err != nil {
-		writeAPIError(w, http.StatusBadRequest, "validation", "invalid JSON body")
+	if err := decodeStrictJSON(r, 4096, &body); err != nil {
+		writeAPIError(w, http.StatusBadRequest, "validation", err.Error())
 		return
 	}
 	if !body.Status.Valid() {
@@ -147,9 +163,8 @@ type dayJSON struct {
 func (s *Server) apiBulk(w http.ResponseWriter, r *http.Request) {
 	u := userFrom(r)
 	var req client.BulkRequest
-	dec := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
-	if err := dec.Decode(&req); err != nil {
-		writeAPIError(w, http.StatusBadRequest, "validation", "invalid JSON body")
+	if err := decodeStrictJSON(r, 1<<20, &req); err != nil {
+		writeAPIError(w, http.StatusBadRequest, "validation", err.Error())
 		return
 	}
 	days, skipped, errs := expandBulk(req)

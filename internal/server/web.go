@@ -52,12 +52,14 @@ func (s *Server) execute(w http.ResponseWriter, r *http.Request, set, name strin
 
 // DayCell is one calendar cell.
 type DayCell struct {
-	Date    string // ISO YYYY-MM-DD, "" for padding cells
-	Status  string // client.Status slug, "" when unset
-	DayNum  int
-	Weekend bool
-	Today   bool
-	Outside bool // padding cell outside the month
+	Date        string // ISO YYYY-MM-DD, "" for padding cells
+	Status      string // client.Status slug, "" when unset
+	ShortStatus string // compact label: HOME/OFF/VAC/SICK, "" when unset
+	AriaLabel   string // human-readable, e.g. "Sunday 30 November, Home"
+	DayNum      int
+	Weekend     bool
+	Today       bool
+	Outside     bool // padding cell outside the month
 }
 
 // MonthView is the data for the calendar page and its grid partial.
@@ -70,6 +72,22 @@ type MonthView struct {
 	Counts       map[string]int // per-status totals for the month
 	SelectedDate string
 }
+
+// statusNames and shortStatus map slugs to human-readable and compact labels.
+var (
+	statusNames = map[string]string{
+		"home":     "Home",
+		"office":   "Office",
+		"vacation": "Vacation",
+		"sick":     "Sick",
+	}
+	shortStatus = map[string]string{
+		"home":     "HOME",
+		"office":   "OFF",
+		"vacation": "VAC",
+		"sick":     "SICK",
+	}
+)
 
 // buildMonth renders the Monday-first grid for the month containing t;
 // statuses and counts are filled from the database.
@@ -88,10 +106,11 @@ func buildMonth(t time.Time, loc *time.Location) MonthView {
 		date := time.Date(t.Year(), t.Month(), d, 0, 0, 0, 0, loc)
 		wd := (int(date.Weekday()) + 6) % 7
 		cells = append(cells, DayCell{
-			Date:    date.Format("2006-01-02"),
-			DayNum:  d,
-			Weekend: wd >= 5,
-			Today:   date.Format("2006-01-02") == now.Format("2006-01-02"),
+			Date:      date.Format("2006-01-02"),
+			AriaLabel: date.Format("Monday 2 January"),
+			DayNum:    d,
+			Weekend:   wd >= 5,
+			Today:     date.Format("2006-01-02") == now.Format("2006-01-02"),
 		})
 	}
 	for len(cells)%7 != 0 {
@@ -149,7 +168,7 @@ func (s *Server) pageRegister(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) pageBulk(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "bulk", struct{ Today string }{time.Now().Format("2006-01-02")})
+	s.render(w, r, "bulk", struct{ Today string }{time.Now().In(s.cfg.Location).Format("2006-01-02")})
 }
 
 // fillMonth loads the user's entries for mv's month into the cells and the
@@ -176,6 +195,10 @@ func (s *Server) fillMonth(ctx context.Context, u *store.User, mv *MonthView) {
 			c := &mv.Weeks[wi][ci]
 			if c.Date != "" {
 				c.Status = byDate[c.Date]
+				if c.Status != "" {
+					c.ShortStatus = shortStatus[c.Status]
+					c.AriaLabel += ", " + statusNames[c.Status]
+				}
 			}
 		}
 	}
@@ -195,7 +218,7 @@ func (s *Server) pageCalendar(w http.ResponseWriter, r *http.Request) {
 
 // monthViewForDate builds a month grid — the one containing date, or the
 // one named by month ("YYYY-MM") when the form carries it — filled from DB.
-func (s *Server) monthViewForDate(u *store.User, date, month string) MonthView {
+func (s *Server) monthViewForDate(ctx context.Context, u *store.User, date, month string) MonthView {
 	t, err := time.Parse("2006-01-02", date)
 	if err != nil {
 		t = time.Now().In(s.cfg.Location)
@@ -206,7 +229,7 @@ func (s *Server) monthViewForDate(u *store.User, date, month string) MonthView {
 		}
 	}
 	mv := buildMonth(t, s.cfg.Location)
-	s.fillMonth(context.Background(), u, &mv)
+	s.fillMonth(ctx, u, &mv)
 	return mv
 }
 
@@ -239,7 +262,7 @@ func (s *Server) postDays(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unknown status", http.StatusBadRequest)
 		return
 	}
-	mv := s.monthViewForDate(u, date, r.PostFormValue("month"))
+	mv := s.monthViewForDate(r.Context(), u, date, r.PostFormValue("month"))
 	s.renderPartial(w, r, "calendar", "calendar-grid", mv)
 }
 
@@ -426,8 +449,8 @@ type MonthRow struct {
 	Counts map[string]int
 }
 
-func (s *Server) reportData(u *store.User, year int) (months []MonthRow, err error) {
-	counts, err := s.store.YearCounts(context.Background(), u.ID, year)
+func (s *Server) reportData(ctx context.Context, u *store.User, year int) (months []MonthRow, err error) {
+	counts, err := s.store.YearCounts(ctx, u.ID, year)
 	if err != nil {
 		return nil, err
 	}
@@ -444,7 +467,7 @@ func (s *Server) reportData(u *store.User, year int) (months []MonthRow, err err
 
 func (s *Server) pageReport(w http.ResponseWriter, r *http.Request) {
 	year := s.yearFromParam(r)
-	months, err := s.reportData(userFrom(r), year)
+	months, err := s.reportData(r.Context(), userFrom(r), year)
 	if err != nil {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
@@ -457,7 +480,7 @@ func (s *Server) pageReport(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) reportCSV(w http.ResponseWriter, r *http.Request) {
 	year := s.yearFromParam(r)
-	months, err := s.reportData(userFrom(r), year)
+	months, err := s.reportData(r.Context(), userFrom(r), year)
 	if err != nil {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
@@ -493,5 +516,5 @@ func (s *Server) reportCSV(w http.ResponseWriter, r *http.Request) {
 func (s *Server) serveTemplateCSV(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="wobin-template.csv"`)
-	_, _ = io.WriteString(w, "date,status\n2026-11-30,home\n")
+	_, _ = io.WriteString(w, "date,status\n"+time.Now().In(s.cfg.Location).Format("2006-01-02")+",home\n")
 }

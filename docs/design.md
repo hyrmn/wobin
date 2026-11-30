@@ -52,7 +52,7 @@ Each page template defines `content`; `base.html` provides the `layout` shell. E
 | `settings.html` | `{Tokens []TokenView}` (Wave 2) | `token-list`, `token-reveal` |
 | `report.html` | `{Year int; Months []MonthRow}` (Wave 2) | — |
 
-- `DayCell{Date, Status string; DayNum int; Weekend, Today, Outside bool}` — `Date` is `""` for padding cells.
+- `DayCell{Date, Status, ShortStatus, AriaLabel string; DayNum int; Weekend, Today, Outside bool}` — `Date` is `""` for padding cells; `ShortStatus` is the compact cell label (HOME/OFF/VAC/SICK); `AriaLabel` is human-readable ("Sunday 30 November, Home").
 - **Test contract:** every real day cell must render `data-date="YYYY-MM-DD"` and `data-status="home|office|vacation|sick|"` (empty when unset). Integration tests and Playwright assert on these attributes, never on colors.
 - All HTMX requests inherit `hx-headers` with `X-CSRF-Token` from `base.html`; regular form POSTs include the hidden `gorilla.csrf.Token` field.
 

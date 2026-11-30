@@ -242,8 +242,9 @@ func readDaysCSV(r io.Reader) (days []client.Day, errs []string) {
 		}
 		date := strings.TrimSpace(rec[0])
 		status := client.ParseStatus(rec[1])
-		if _, perr := time.Parse("2006-01-02", date); perr != nil {
-			errs = append(errs, fmt.Sprintf("row %d: invalid date %q", line, date))
+		t, perr := time.Parse("2006-01-02", date)
+		if perr != nil || t.Format("2006-01-02") != date {
+			errs = append(errs, fmt.Sprintf("row %d: invalid date %q (want YYYY-MM-DD)", line, date))
 			continue
 		}
 		if !status.Valid() {
