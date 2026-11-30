@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@source "../templates";
+
+@theme {
+  /* Fider-inspired palette (extracted from fider.io production CSS, see docs/design.md) */
+  --color-ink: #2b2b2b;
+  --color-surface: #f9f5f2;
+  --color-surface-dark: #f1ebe4;
+  --color-primary: #f7cb45;
+  --color-primary-ink: #282825;
+  --color-grey: #585f69;
+  --color-error: #b42318;
+  --color-error-soft: #fef3f2;
+  --color-focus: #4d65ff;
+  --color-pastel-pink: #ffbfe2;
+  --color-pastel-yellow: #f9e48f;
+  --color-pastel-blue: #95d6ed;
+
+  /* Status colors: blue Home, green Office, fuchsia Vacation, yellow Sick,
+     grey weekends. Sick and Weekend always pair with dark text. */
+  --color-status-home: #2563eb;
+  --color-status-office: #16a34a;
+  --color-status-vacation: #c026d3;
+  --color-status-sick: #f7cb45;
+  --color-status-weekend: #e5e0da;
+
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./vendor/fonts/plus-jakarta-sans-latin-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./vendor/fonts/plus-jakarta-sans-latin-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./vendor/fonts/plus-jakarta-sans-latin-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./vendor/fonts/plus-jakarta-sans-latin-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./vendor/fonts/poppins-latin-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./vendor/fonts/poppins-latin-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./vendor/fonts/poppins-latin-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight:700;
+  font-display: swap;
+  src: url("./vendor/fonts/poppins-latin-700.woff2") format("woff2");
+}

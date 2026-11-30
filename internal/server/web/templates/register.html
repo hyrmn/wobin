@@ -1,0 +1,26 @@
+{{define "title"}}Create account · Wo Bin{{end}}
+
+{{define "content"}}
+<main class="max-w-sm mx-auto mt-12 px-4">
+  <div class="bg-white rounded-lg border border-black p-6">
+    <h1 class="font-display text-xl font-bold">Create your account</h1>
+    <form method="post" action="/register" class="mt-6 space-y-4">
+      <input type="hidden" name="gorilla.csrf.Token" value="{{csrfField .Request}}">
+      <label class="block text-sm font-medium">
+        Name
+        <input type="text" name="name" autocomplete="name" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
+      </label>
+      <label class="block text-sm font-medium">
+        Email
+        <input type="email" name="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
+      </label>
+      <label class="block text-sm font-medium">
+        Password
+        <input type="password" name="password" required minlength="8" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
+      </label>
+      <button type="submit" class="w-full rounded-lg border border-black bg-primary px-6 py-3 font-display font-medium text-primary-ink">Create account</button>
+    </form>
+    <p class="mt-4 text-sm">Already registered? <a href="/login" class="underline">Sign in</a></p>
+  </div>
+</main>
+{{end}}

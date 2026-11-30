@@ -1,0 +1,23 @@
+{{define "title"}}Sign in · Wo Bin{{end}}
+
+{{define "content"}}
+<main class="max-w-sm mx-auto mt-12 px-4">
+  <div class="bg-white rounded-lg border border-black p-6">
+    <h1 class="font-display text-xl font-bold">Sign in to Wo Bin</h1>
+    <p class="mt-1 text-sm text-grey">Track where you work. Claim money back.</p>
+    <form method="post" action="/login" class="mt-6 space-y-4">
+      <input type="hidden" name="gorilla.csrf.Token" value="{{csrfField .Request}}">
+      <label class="block text-sm font-medium">
+        Email
+        <input type="email" name="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
+      </label>
+      <label class="block text-sm font-medium">
+        Password
+        <input type="password" name="password" required autocomplete="current-password" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
+      </label>
+      <button type="submit" class="w-full rounded-lg border border-black bg-primary px-6 py-3 font-display font-medium text-primary-ink">Sign in</button>
+    </form>
+    <p class="mt-4 text-sm">No account? <a href="/register" class="underline">Create one</a></p>
+  </div>
+</main>
+{{end}}

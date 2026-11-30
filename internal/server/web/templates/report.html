@@ -1,0 +1,38 @@
+{{define "title"}}Report {{.Data.Year}} · Wo Bin{{end}}
+
+{{define "content"}}
+<main class="max-w-lg mx-auto px-4 py-4">
+  <header class="flex items-center justify-between">
+    <h1 class="font-display text-lg font-bold">Report {{.Data.Year}}</h1>
+    <a href="/" class="text-sm underline">&larr; Calendar</a>
+  </header>
+
+  <div class="mt-4 bg-white rounded-lg border border-black p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-grey border-b border-ink/10">
+          <th class="py-2 pr-3 font-medium">Month</th>
+          <th class="py-2 px-3 font-medium">Home</th>
+          <th class="py-2 px-3 font-medium">Office</th>
+          <th class="py-2 px-3 font-medium">Vacation</th>
+          <th class="py-2 px-3 font-medium">Sick</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Months}}
+        <tr class="border-b border-ink/5">
+          <td class="py-2 pr-3">{{.Month}}</td>
+          <td class="py-2 px-3">{{index .Counts "home"}}</td>
+          <td class="py-2 px-3">{{index .Counts "office"}}</td>
+          <td class="py-2 px-3">{{index .Counts "vacation"}}</td>
+          <td class="py-2 px-3">{{index .Counts "sick"}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    <!-- Wave 2: .Data.Months rendered from the database; year total row appended -->
+  </div>
+
+  <a href="/report.csv?year={{.Data.Year}}" class="mt-4 inline-block rounded-lg border border-black bg-primary px-4 py-2 font-display text-sm font-medium text-primary-ink">Download CSV</a>
+</main>
+{{end}}

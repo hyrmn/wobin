@@ -1,0 +1,15 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{csrfToken .Request}}">
+<title>{{block "title" .}}Wo Bin{{end}}</title>
+<link rel="stylesheet" href="/assets/app.min.css">
+<script src="/assets/vendor/htmx.min.js" defer></script>
+<script src="/assets/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-surface text-ink min-h-screen antialiased" hx-headers='{"X-CSRF-Token":"{{csrfToken .Request}}"}'>
+{{template "content" .}}
+</body>
+</html>{{end}}

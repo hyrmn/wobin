@@ -1,0 +1,11 @@
+bin/
+node_modules/
+wobin.db
+internal/server/web/assets/app.min.css
+internal/server/web/assets/vendor/
+clients/dotnet/**/bin/
+clients/dotnet/**/obj/
+playwright-report/
+test-results/
+*.log
+.DS_Store
