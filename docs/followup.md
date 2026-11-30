@@ -40,3 +40,23 @@ The architect persona reviewed the plan + docs before heavy implementation. Disp
 - Debounce `last_used_at` writes (~5 min) so API reads don't grow the WAL.
 
 **Ignored (correct as designed):** single module / stdlib mux / single-conn pool + WAL; hard DELETE (no soft deletes); PK `(user_id, date)` as covering index; CSP/HSTS/rate-limit hardening not in v1.
+
+## Wave 2 (backend)
+
+- **Login throttle**: in-memory, key = client IP + lowercased email (source port stripped via `net.SplitHostPort`, X-Forwarded-For honored first). 5 failures within the window → 10-minute lockout; success resets the counter. Per-process only (fine for v1 single instance).
+- **Partial data shapes** (frontend templates own the markup; server passes):
+  - `bulk-result` (POST /bulk/ranges, /bulk/csv → `#bulk-result`): `{Applied int; Skipped int; Errors []string}` — no days applied when `Errors` is non-empty.
+  - `token-list` (GET /settings content + POST /settings/tokens/revoke response): `{Tokens []TokenView}`.
+  - `token-reveal` (POST /settings/tokens): `{Name, Token string}`.
+  - `TokenView{ID int64; Name, CreatedAt string; LastUsedAt *string}` — `LastUsedAt` nil when never used; templates must nil-check.
+  - Server-side fallback partials existed until the frontend's own `token-list`/`token-reveal`/`bulk-result` landed; they're Lookup-guarded and now inert.
+- **CSV error format**: `row N: …` where N counts all lines including the header (so the first data row is row 2). Statuses are strict in CSV too (no case normalization).
+- **Report month names**: English full names ("January"…"December"); /report.csv adds a final `Total` row.
+- **Registration defaults to CLOSED** (`WOBIN_REGISTRATION` unset = closed; set `true` to open during onboarding).
+- **Timezone**: `Config.Location` (default Europe/Berlin, `WOBIN_TZ` override, UTC fallback with a warning); used for all date/today/month/year math. `cmd/wobin-server` imports `time/tzdata` so the static binary carries zone data.
+- **Dev-bypass refusal rule**: `server.New` refuses to start when `WOBIN_DEV_AUTH_BYPASS` and secure cookies are combined; otherwise logs a loud warning.
+- **CSRF + plain HTTP (frontend-reported bug)**: gorilla/csrf v1.7.3 assumes HTTPS unless told otherwise, rejecting plain-HTTP POSTs with Origin ("bad origin") or without Referer. Fixed by marking non-TLS requests `csrf.PlaintextHTTPRequest` — but ONLY when `CookieSecure=false` (dev/local). Production (`CookieSecure=true`) keeps strict HTTPS referer/origin checks.
+- **Dev bypass FK (frontend-reported bug)**: the bypass fabricated `user ID 1` without a row, so every POST /days 500'd on the `days.user_id` FK. `store.EnsureDevUser` now INSERT-OR-IGNOREs the dev row at startup when the bypass is on.
+- **CSRF token mechanics** (for anyone driving forms without a browser): v1.7.3 masks tokens per request and stores a securecookie-encoded cookie; the only postable value is the one rendered in the page (`<meta name="csrf-token">` in base.html / `csrfField` in forms). The 403 body includes `csrf.FailureReason`.
+- **Session**: scs cookie now sets `Path="/"` explicitly; the session stores `*store.User` under `"user"` and requires `gob.Register(&store.User{})` (init in auth.go).
+- **reset-password subcommand**: `wobin-server reset-password --email x@example.com`; prompts twice (hidden via x/term, falls back to piped stdin).

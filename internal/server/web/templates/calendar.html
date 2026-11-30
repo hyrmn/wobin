@@ -1,148 +1,167 @@
 {{define "title"}}{{.Data.Label}} · Wo Bin{{end}}
 
 {{define "content"}}
-<main class="max-w-lg mx-auto px-4 pb-28 md:pb-8" x-data="calendar()">
-  <header class="flex items-center justify-between py-4">
-    <a href="/?month={{.Data.Prev}}" class="rounded-lg border border-black px-3 py-2 font-display" aria-label="Previous month">&larr;</a>
-    <div class="text-center">
-      <h1 class="font-display text-lg font-bold">{{.Data.Label}}</h1>
-      <a href="/" class="text-xs underline">Today</a>
-    </div>
-    <a href="/?month={{.Data.Next}}" class="rounded-lg border border-black px-3 py-2 font-display" aria-label="Next month">&rarr;</a>
-  </header>
+{{template "app-header" .}}
+<main id="main" class="wrap pb-40 md:pb-10" x-data="calendar()">
 
-  <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center">
-    <div class="text-xs font-semibold text-grey py-1">Mo</div>
-    <div class="text-xs font-semibold text-grey py-1">Tu</div>
-    <div class="text-xs font-semibold text-grey py-1">We</div>
-    <div class="text-xs font-semibold text-grey py-1">Th</div>
-    <div class="text-xs font-semibold text-grey py-1">Fr</div>
-    <div class="text-xs font-semibold text-grey py-1">Sa</div>
-    <div class="text-xs font-semibold text-grey py-1">Su</div>
-    {{range .Data.Weeks}}{{range .}}
-    {{if .Outside}}
-    <div class="min-h-12"></div>
-    {{else}}
-    <button
-      type="button"
-      class="day-cell min-h-12 rounded-lg border text-sm flex flex-col items-center justify-center"
-      :class="dayClass('{{.Date}}', '{{.Status}}', {{.Weekend}})"
-      @click="select('{{.Date}}')"
-      data-date="{{.Date}}"
-      data-status="{{.Status}}"
-      aria-label="{{.Date}}">
-      <span>{{.DayNum}}</span>
-      {{if .Status}}<span class="text-[10px] uppercase">{{.Status}}</span>{{end}}
-    </button>
-    {{end}}
-    {{end}}{{end}}
+  <div class="mt-4 mb-3 md:mt-6">
+    <div class="month-nav">
+      <a class="btn btn-icon" href="/?month={{.Data.Prev}}" aria-label="Previous month">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      </a>
+      <div class="month-label">
+        <h1 class="page-title">{{.Data.Label}}</h1>
+        <a class="text-xs underline text-grey" href="/">Jump to today</a>
+      </div>
+      <a class="btn btn-icon" href="/?month={{.Data.Next}}" aria-label="Next month">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+      </a>
+    </div>
   </div>
 
-  <dl class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-grey" aria-label="Month summary">
-    <dt class="font-semibold">Home</dt><dd x-text="'{{index .Data.Counts "home"}}'">0</dd>
-    <dt class="font-semibold">Office</dt><dd x-text="'{{index .Data.Counts "office"}}'">0</dd>
-    <dt class="font-semibold">Vacation</dt><dd x-text="'{{index .Data.Counts "vacation"}}'">0</dd>
-    <dt class="font-semibold">Sick</dt><dd x-text="'{{index .Data.Counts "sick"}}'">0</dd>
-  </dl>
+  <section class="card hidden md:block mb-4" aria-label="Set the status of the selected day">
+    {{template "state-controls" .}}
+  </section>
 
-  <nav class="hidden md:flex items-center gap-2 justify-between mt-4">
-    <a href="/bulk" class="rounded-lg border border-black px-3 py-2 font-display">Bulk edit</a>
-    <a href="/report" class="rounded-lg border border-black px-3 py-2 font-display">Report</a>
-    <a href="/settings" class="rounded-lg border border-black px-3 py-2 font-display">Settings</a>
-  </nav>
+  <div class="card p-2 md:p-3">
+    {{template "calendar-grid" .}}
+  </div>
 
-  {{template "state-bar" .}}
+  <ul class="legend mt-3" aria-label="Legend and month totals">
+    <li class="legend-item"><span class="swatch swatch--home" aria-hidden="true"></span>Home <span class="legend-count" x-text="counts.home">{{index .Data.Counts "home"}}</span></li>
+    <li class="legend-item"><span class="swatch swatch--office" aria-hidden="true"></span>Office <span class="legend-count" x-text="counts.office">{{index .Data.Counts "office"}}</span></li>
+    <li class="legend-item"><span class="swatch swatch--vacation" aria-hidden="true"></span>Vacation <span class="legend-count" x-text="counts.vacation">{{index .Data.Counts "vacation"}}</span></li>
+    <li class="legend-item"><span class="swatch swatch--sick" aria-hidden="true"></span>Sick <span class="legend-count" x-text="counts.sick">{{index .Data.Counts "sick"}}</span></li>
+    <li class="legend-item"><span class="swatch swatch--weekend" aria-hidden="true"></span>Weekend</li>
+    <li class="legend-item"><span class="swatch swatch--none" aria-hidden="true"></span>Not set</li>
+  </ul>
+
+  <p class="mt-3 text-xs text-grey">
+    Tap a day to pick it, then choose where you worked that day.
+  </p>
+
+  <div class="state-bar md:hidden">
+    {{template "state-controls" .}}
+  </div>
 </main>
-{{end}}
-
-{{define "state-bar"}}
-<div class="fixed inset-x-0 bottom-0 border-t border-black bg-white px-3 py-2 md:hidden">
-  <div class="max-w-lg mx-auto">
-    <p class="text-xs text-grey mb-1">Selected: <span x-text="selected || 'none'">none</span></p>
-    <div class="grid grid-cols-4 gap-2">
-      <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
-        <input type="hidden" name="date" :value="selected">
-        <input type="hidden" name="status" value="home">
-        <button type="submit" class="w-full rounded-lg bg-status-home text-white py-3 text-xs font-display font-medium">Home</button>
-      </form>
-      <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
-        <input type="hidden" name="date" :value="selected">
-        <input type="hidden" name="status" value="office">
-        <button type="submit" class="w-full rounded-lg bg-status-office text-white py-3 text-xs font-display font-medium">Office</button>
-      </form>
-      <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
-        <input type="hidden" name="date" :value="selected">
-        <input type="hidden" name="status" value="vacation">
-        <button type="submit" class="w-full rounded-lg bg-status-vacation text-white py-3 text-xs font-display font-medium">Vacation</button>
-      </form>
-      <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
-        <input type="hidden" name="date" :value="selected">
-        <input type="hidden" name="status" value="sick">
-        <button type="submit" class="w-full rounded-lg bg-status-sick text-primary-ink py-3 text-xs font-display font-medium">Sick</button>
-      </form>
-    </div>
-    <div class="mt-2 flex justify-between">
-      <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
-        <input type="hidden" name="date" :value="selected">
-        <input type="hidden" name="status" value="">
-        <button type="submit" class="text-xs underline">Clear selected</button>
-      </form>
-      <nav class="flex gap-3 text-xs">
-        <a href="/bulk" class="underline">Bulk</a>
-        <a href="/report" class="underline">Report</a>
-        <a href="/settings" class="underline">Settings</a>
-      </nav>
-    </div>
-  </div>
-</div>
-{{end}}
-
-{{define "calendar-grid"}}
-<div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center">
-  <div class="text-xs font-semibold text-grey py-1">Mo</div>
-  <div class="text-xs font-semibold text-grey py-1">Tu</div>
-  <div class="text-xs font-semibold text-grey py-1">We</div>
-  <div class="text-xs font-semibold text-grey py-1">Th</div>
-  <div class="text-xs font-semibold text-grey py-1">Fr</div>
-  <div class="text-xs font-semibold text-grey py-1">Sa</div>
-  <div class="text-xs font-semibold text-grey py-1">Su</div>
-  {{range .Data.Weeks}}{{range .}}
-  {{if .Outside}}
-  <div class="min-h-12"></div>
-  {{else}}
-  <button
-    type="button"
-    class="day-cell min-h-12 rounded-lg border text-sm flex flex-col items-center justify-center"
-    :class="dayClass('{{.Date}}', '{{.Status}}', {{.Weekend}})"
-    @click="select('{{.Date}}')"
-    data-date="{{.Date}}"
-    data-status="{{.Status}}"
-    aria-label="{{.Date}}">
-    <span>{{.DayNum}}</span>
-    {{if .Status}}<span class="text-[10px] uppercase">{{.Status}}</span>{{end}}
-  </button>
-  {{end}}
-  {{end}}{{end}}
-</div>
-{{end}}
+{{template "mobile-nav" .}}
 
 <script>
 function calendar() {
   return {
     selected: '',
+    counts: { home: 0, office: 0, vacation: 0, sick: 0 },
+
+    init() {
+      this.recompute();
+      document.body.addEventListener('htmx:afterSwap', (event) => {
+        var target = event.detail && event.detail.target;
+        if (target && target.id === 'calendar-grid') this.recompute();
+      });
+    },
+
     select(date) {
       this.selected = this.selected === date ? '' : date;
     },
-    dayClass(date, status, weekend) {
-      const base = 'border ';
-      if (this.selected === date) return base + 'border-focus ring-2 ring-focus/50 bg-white';
-      if (status === 'home') return base + 'bg-status-home text-white border-transparent';
-      if (status === 'office') return base + 'bg-status-office text-white border-transparent';
-      if (status === 'vacation') return base + 'bg-status-vacation text-white border-transparent';
-      if (status === 'sick') return base + 'bg-status-sick text-primary-ink border-transparent';
-      if (weekend) return base + 'bg-status-weekend border-transparent text-grey';
-      return base + 'bg-white border-ink/10';
+
+    dayClass(date) {
+      return this.selected === date ? 'is-selected' : '';
     },
+
+    /* Counts are derived from the rendered grid, so they stay correct after
+       a day is set or cleared without asking the server for them. */
+    recompute() {
+      var grid = document.getElementById('calendar-grid');
+      if (!grid) return;
+      var next = { home: 0, office: 0, vacation: 0, sick: 0 };
+      grid.querySelectorAll('[data-status]').forEach(function (cell) {
+        var status = cell.getAttribute('data-status');
+        if (status && Object.prototype.hasOwnProperty.call(next, status)) next[status]++;
+      });
+      this.counts = next;
+    },
+
+    formatDate(iso) {
+      if (!iso) return '';
+      var parts = iso.split('-');
+      var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      var month = months[parseInt(parts[1], 10) - 1] || '';
+      return parseInt(parts[2], 10) + ' ' + month;
+    }
   };
 }
 </script>
+{{end}}
+
+{{/* The four status buttons plus Clear. Used by the desktop panel and the
+     mobile bar; only one of the two is visible at any breakpoint. */}}
+{{define "state-controls"}}
+<div class="state-controls">
+  <div class="state-head">
+    <p class="state-label">Selected: <strong class="text-ink" x-text="selected ? formatDate(selected) : 'no day picked'">no day picked</strong></p>
+    <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
+      <input type="hidden" name="date" :value="selected">
+      <input type="hidden" name="status" value="">
+      <input type="hidden" name="month" value="{{.Data.Current}}">
+      <button type="submit" class="state-btn state-btn--clear" :disabled="!selected">Clear</button>
+    </form>
+  </div>
+  <div class="state-buttons">
+    <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
+      <input type="hidden" name="date" :value="selected">
+      <input type="hidden" name="status" value="home">
+      <input type="hidden" name="month" value="{{.Data.Current}}">
+      <button type="submit" class="state-btn state-btn--home" :disabled="!selected">Home</button>
+    </form>
+    <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
+      <input type="hidden" name="date" :value="selected">
+      <input type="hidden" name="status" value="office">
+      <input type="hidden" name="month" value="{{.Data.Current}}">
+      <button type="submit" class="state-btn state-btn--office" :disabled="!selected">Office</button>
+    </form>
+    <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
+      <input type="hidden" name="date" :value="selected">
+      <input type="hidden" name="status" value="vacation">
+      <input type="hidden" name="month" value="{{.Data.Current}}">
+      <button type="submit" class="state-btn state-btn--vacation" :disabled="!selected">Vacation</button>
+    </form>
+    <form hx-post="/days" hx-target="#calendar-grid" hx-swap="outerHTML">
+      <input type="hidden" name="date" :value="selected">
+      <input type="hidden" name="status" value="sick">
+      <input type="hidden" name="month" value="{{.Data.Current}}">
+      <button type="submit" class="state-btn state-btn--sick" :disabled="!selected">Sick</button>
+    </form>
+  </div>
+</div>
+{{end}}
+
+{{/* Grid only - no month header - so it can be swapped in place. */}}
+{{define "calendar-grid"}}
+<div id="calendar-grid" class="day-grid">
+  <div class="day-head">Mo</div>
+  <div class="day-head">Tu</div>
+  <div class="day-head">We</div>
+  <div class="day-head">Th</div>
+  <div class="day-head">Fr</div>
+  <div class="day-head is-weekend">Sa</div>
+  <div class="day-head is-weekend">Su</div>
+  {{range .Data.Weeks}}{{range .}}
+  {{if .Outside}}
+  <div class="day day--pad" aria-hidden="true"></div>
+  {{else}}
+  <button type="button"
+    class="day {{if .Status}}day--{{.Status}}{{else if .Weekend}}day--weekend{{else}}day--none{{end}}{{if .Today}} is-today{{end}}"
+    :class="dayClass('{{.Date}}')"
+    data-date="{{.Date}}"
+    data-status="{{.Status}}"
+    aria-label="{{.Date}}, {{if .Status}}{{.Status}}{{else}}no status{{end}}{{if .Weekend}}, weekend{{end}}"
+    {{if .Today}}aria-current="date"{{end}}
+    :aria-pressed="selected === '{{.Date}}'"
+    @click="select('{{.Date}}')">
+    <span class="day-num">{{.DayNum}}</span>
+    {{if .Status}}<span class="day-label">{{.Status}}</span>{{end}}
+  </button>
+  {{end}}
+  {{end}}{{end}}
+</div>
+{{end}}

@@ -3,10 +3,13 @@
 package server
 
 import (
+	"context"
 	"crypto/rand"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/alexedwards/scs/sqlite3store"
 	"github.com/alexedwards/scs/v2"
@@ -18,12 +21,13 @@ import (
 
 // Server holds the runtime dependencies of the application.
 type Server struct {
-	cfg     Config
-	store   *store.Store
-	session *scs.SessionManager
-	csrf    func(http.Handler) http.Handler
-	tpls    pageTemplates
-	assets  fs.FS
+	cfg      Config
+	store    *store.Store
+	session  *scs.SessionManager
+	csrf     func(http.Handler) http.Handler
+	tpls     pageTemplates
+	assets   fs.FS
+	throttle *loginThrottle
 }
 
 // New builds a Server from cfg, opening the database and applying
@@ -44,10 +48,26 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 
+	if cfg.DevAuthBypass {
+		if cfg.CookieSecure {
+			return nil, fmt.Errorf("refusing to start: WOBIN_DEV_AUTH_BYPASS together with secure cookies makes the dev bypass unreachable; disable WOBIN_COOKIE_SECURE for local dev")
+		}
+		slog.Warn("DEV AUTH BYPASS ENABLED — every request is authenticated as a fake user; never run this in production")
+		// The bypass fabricates user ID 1; make sure the row exists so day
+		// writes don't violate the days.user_id foreign key.
+		if err := st.EnsureDevUser(context.Background()); err != nil {
+			return nil, fmt.Errorf("ensure dev user: %w", err)
+		}
+	}
+	if cfg.Location == nil {
+		cfg.Location = time.UTC
+	}
+
 	session := scs.New()
 	session.Store = sqlite3store.New(st.DB())
 	session.Lifetime = cfg.SessionLifetime
 	session.Cookie.Name = "wobin_session"
+	session.Cookie.Path = "/" // without an explicit path some clients drop it
 	session.Cookie.HttpOnly = true
 	session.Cookie.SameSite = http.SameSiteLaxMode
 	session.Cookie.Secure = cfg.CookieSecure
@@ -62,59 +82,83 @@ func New(cfg Config) (*Server, error) {
 		csrf.CookieName("wobin_csrf"),
 		csrf.Path("/"),
 		csrf.ErrorHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			http.Error(w, "invalid CSRF token", http.StatusForbidden)
+			// Include the package's failure reason so misconfigured forms are
+			// debuggable from the response instead of a bare 403.
+			http.Error(w, "invalid CSRF token: "+csrf.FailureReason(r).Error(), http.StatusForbidden)
 		})),
 	)
 
 	return &Server{
-		cfg:     cfg,
-		store:   st,
-		session: session,
-		csrf:    csrfMW,
-		tpls:    tpls,
-		assets:  assets,
+		cfg:      cfg,
+		store:    st,
+		session:  session,
+		csrf:     csrfMW,
+		tpls:     tpls,
+		assets:   assets,
+		throttle: newLoginThrottle(),
 	}, nil
 }
 
 // Close releases the database.
 func (s *Server) Close() error { return s.store.Close() }
 
-// Handler builds the full HTTP handler: routes wrapped in recovery,
-// logging, sessions, and CSRF middleware.
-func (s *Server) Handler() http.Handler {
-	mux := http.NewServeMux()
+// plaintextHTTP marks non-TLS requests as plaintext for gorilla/csrf ONLY
+// when cookies are not Secure (dev / plain-HTTP local use). In production
+// (CookieSecure=true behind TLS) the strict HTTPS Referer check stays on.
+func (s *Server) plaintextHTTP(next http.Handler) http.Handler {
+	if s.cfg.CookieSecure {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.TLS == nil {
+			r = csrf.PlaintextHTTPRequest(r)
+		}
+		next.ServeHTTP(w, r)
+	})
+}
 
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+// Handler builds the full HTTP handler: routes wrapped in recovery,
+// logging, and sessions. HTML routes additionally get CSRF protection;
+// /api/v1 uses Bearer PAT auth instead (no cookies, no CSRF).
+func (s *Server) Handler() http.Handler {
+	pages := http.NewServeMux()
+
+	pages.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ok"))
 	})
-	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(s.assets)))
+	pages.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(s.assets)))
 
 	// Unauthenticated pages.
-	mux.HandleFunc("GET /login", s.pageLogin)
-	mux.HandleFunc("POST /login", s.notImplementedPOST)
-	mux.HandleFunc("GET /register", s.pageRegister)
-	mux.HandleFunc("POST /register", s.notImplementedPOST)
-	mux.HandleFunc("POST /logout", s.notImplementedPOST)
+	pages.HandleFunc("GET /login", s.pageLogin)
+	pages.HandleFunc("POST /login", s.postLogin)
+	pages.HandleFunc("GET /register", s.pageRegister)
+	pages.HandleFunc("POST /register", s.postRegister)
+	pages.HandleFunc("POST /logout", s.postLogout)
 
 	// Authenticated pages.
-	mux.HandleFunc("GET /{$}", s.requireUser(s.pageCalendar))
-	mux.HandleFunc("POST /days", s.requireUser(s.notImplementedPOST)) // htmx: set/clear a day
-	mux.HandleFunc("GET /bulk", s.requireUser(s.pageBulk))
-	mux.HandleFunc("POST /bulk/ranges", s.requireUser(s.notImplementedPOST))
-	mux.HandleFunc("POST /bulk/csv", s.requireUser(s.notImplementedPOST))
-	mux.HandleFunc("GET /bulk/template.csv", s.requireUser(s.serveTemplateCSV))
-	mux.HandleFunc("GET /settings", s.requireUser(s.pageSettings))
-	mux.HandleFunc("POST /settings/tokens", s.requireUser(s.notImplementedPOST))
-	mux.HandleFunc("POST /settings/tokens/revoke", s.requireUser(s.notImplementedPOST))
-	mux.HandleFunc("GET /report", s.requireUser(s.pageReport))
-	mux.HandleFunc("GET /report.csv", s.requireUser(s.notImplementedGET))
+	pages.HandleFunc("GET /{$}", s.requireUser(s.pageCalendar))
+	pages.HandleFunc("POST /days", s.requireUser(s.postDays)) // htmx: set/clear a day
+	pages.HandleFunc("GET /bulk", s.requireUser(s.pageBulk))
+	pages.HandleFunc("POST /bulk/ranges", s.requireUser(s.postBulkRanges))
+	pages.HandleFunc("POST /bulk/csv", s.requireUser(s.postBulkCSV))
+	pages.HandleFunc("GET /bulk/template.csv", s.requireUser(s.serveTemplateCSV))
+	pages.HandleFunc("GET /settings", s.requireUser(s.pageSettings))
+	pages.HandleFunc("POST /settings/tokens", s.requireUser(s.postTokenCreate))
+	pages.HandleFunc("POST /settings/tokens/revoke", s.requireUser(s.postTokenRevoke))
+	pages.HandleFunc("GET /report", s.requireUser(s.pageReport))
+	pages.HandleFunc("GET /report.csv", s.requireUser(s.reportCSV))
 
-	// JSON API (Bearer PAT auth arrives in Wave 2; stubs for now).
-	mux.HandleFunc("GET /api/v1/me", s.apiStub)
-	mux.HandleFunc("PUT /api/v1/days/{date}", s.apiStub)
-	mux.HandleFunc("DELETE /api/v1/days/{date}", s.apiStub)
-	mux.HandleFunc("GET /api/v1/days", s.apiStub)
-	mux.HandleFunc("POST /api/v1/days/bulk", s.apiStub)
+	// JSON API (Bearer PAT auth; deliberately outside the CSRF wrapper —
+	// token auth, not cookies).
+	api := http.NewServeMux()
+	api.HandleFunc("GET /api/v1/me", s.requirePAT(s.apiMe))
+	api.HandleFunc("PUT /api/v1/days/{date}", s.requirePAT(s.apiPutDay))
+	api.HandleFunc("DELETE /api/v1/days/{date}", s.requirePAT(s.apiDeleteDay))
+	api.HandleFunc("GET /api/v1/days", s.requirePAT(s.apiListDays))
+	api.HandleFunc("POST /api/v1/days/bulk", s.requirePAT(s.apiBulk))
 
-	return s.recoverMiddleware(s.logMiddleware(s.session.LoadAndSave(s.csrf(mux))))
+	root := http.NewServeMux()
+	root.Handle("/api/", s.recoverMiddleware(s.logMiddleware(s.session.LoadAndSave(api))))
+	root.Handle("/", s.recoverMiddleware(s.logMiddleware(s.session.LoadAndSave(s.plaintextHTTP(s.csrf(pages))))))
+	return root
 }

@@ -1,0 +1,277 @@
+- generic [ref=f4e2]:
+  - banner [ref=f4e3]:
+    - generic [ref=f4e4]:
+      - link "home" [ref=f4e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f4e69]:
+        - link "Home" [ref=f4e71] [cursor=pointer]:
+          - /url: /
+        - link "Pricing" [ref=f4e74] [cursor=pointer]:
+          - /url: /pricing
+        - link "Blog" [ref=f4e77] [cursor=pointer]:
+          - /url: /blog
+      - link "Sign up - it’s free" [ref=f4e82] [cursor=pointer]:
+        - /url: https://login.fider.io/signup
+  - main [ref=f4e83]:
+    - generic [ref=f4e127]:
+      - generic [ref=f4e128]: "#1 Product Feedback Tool"
+      - heading "Wanna Manage All Those Feature Requests Properly?" [level=1] [ref=f4e139]
+      - paragraph [ref=f4e142]: Give your customers a place to submit feedback, create feature requests, and vote on your product direction. Fider is all your product feedback in one place. Like your to-do list, but crowdsourced from the people who use your product.
+      - link "Get Started For Free" [ref=f4e146] [cursor=pointer]:
+        - /url: https://login.fider.io/signup
+    - generic [ref=f4e151]:
+      - heading "All Your Product Feedback In One Place" [level=2] [ref=f4e152]
+      - paragraph [ref=f4e154]:
+        - text: Keeping track of feedback is a challenge. Emails pile up, random comments get lost - you’re left wondering what to prioritize 🤷🏼‍♂️We know it,
+        - link "we hear you, we've been there, and we fixed it for you!" [ref=f4e155] [cursor=pointer]:
+          - /url: /about-us
+        - text: .
+      - link "Start a Fider Board - it's free" [ref=f4e158] [cursor=pointer]:
+        - /url: https://login.fider.io/signup
+      - paragraph [ref=f4e161]: Yes yes yes - your customer feedback can live in a single place!You get a one-stop-shop where your users share their ideas and vote on what’s important. You get clarity, they feel heard, everyone wins 🏆
+    - generic [ref=f4e165]:
+      - generic [ref=f4e170]:
+        - generic [ref=f4e171]: Joel Bethke
+        - generic [ref=f4e172]: Security Analyst
+      - blockquote [ref=f4e173]: "\"We found that Fider had all the major features we wanted, without a lot of the extra fluff that we didn't need.\""
+    - generic [ref=f4e177]:
+      - generic [ref=f4e178]:
+        - heading "Create your Fider board, give it a title and a welcome message." [level=2] [ref=f4e179]
+        - link "Get Fider For Free" [ref=f4e182] [cursor=pointer]:
+          - /url: https://login.fider.io/signup
+      - generic [ref=f4e183]:
+        - heading "Kick things off by adding a few ideas to your Fider board." [level=2] [ref=f4e184]
+        - link "Get Fider For Free" [ref=f4e187] [cursor=pointer]:
+          - /url: https://login.fider.io/signup
+      - generic [ref=f4e188]:
+        - heading "Now you've got a public list of ideas, let the voting commence." [level=2] [ref=f4e189]
+        - link "Get Fider For Free" [ref=f4e192] [cursor=pointer]:
+          - /url: https://login.fider.io/signup
+      - generic [ref=f4e193]:
+        - heading "Now you can sit back, and see which features and ideas your customers really want" [level=2] [ref=f4e194]
+        - link "Get Fider For Free" [ref=f4e197] [cursor=pointer]:
+          - /url: https://login.fider.io/signup
+    - region "carousel" [ref=f4e200]:
+      - generic [ref=f4e201]:
+        - group "1 of 3" [ref=f4e203]:
+          - generic [ref=f4e205]:
+            - generic [ref=f4e206]:
+              - heading "Don't take our word for it, here's what others say about Fider..." [level=2] [ref=f4e208]
+              - generic [ref=f4e209]:
+                - generic [ref=f4e210]:
+                  - generic [ref=f4e211]: “Before we used a kanban...
+                  - paragraph [ref=f4e213]: “Before we used a kanban on Notion, but Fider allows us to involve our client community a lot better.”
+                - generic [ref=f4e215]:
+                  - generic [ref=f4e216]: Simon Zilinskas
+                  - generic [ref=f4e217]: Product Manager
+            - generic [ref=f4e218]:
+              - generic [ref=f4e219]:
+                - generic [ref=f4e220]:
+                  - generic [ref=f4e221]: “I didn’t realize how..
+                  - paragraph [ref=f4e223]: “I didn’t realize how much valuable feedback we were missing until we started using Fider.”
+                - generic [ref=f4e225]:
+                  - generic [ref=f4e226]: Craig Newman
+                  - generic [ref=f4e227]: CEO
+              - generic [ref=f4e228]:
+                - generic [ref=f4e229]:
+                  - generic [ref=f4e230]: “Fider made it so easy to centralize feedback...
+                  - paragraph [ref=f4e232]: “Fider made it so easy to centralize feedback. Our team and our community both love it!.”
+                - generic [ref=f4e234]:
+                  - generic [ref=f4e235]: Jordan Smith
+                  - generic [ref=f4e236]: Community Manager
+        - group [aria-hidden] [ref=f4e237]:
+          - generic [aria-hidden] [ref=f4e239]:
+            - generic [aria-hidden] [ref=f4e240]:
+              - heading [level=2] [aria-hidden] [ref=f4e242]: Don't take our word for it, here's what others say about Fider...
+              - generic [aria-hidden] [ref=f4e243]:
+                - generic [aria-hidden] [ref=f4e244]:
+                  - generic [aria-hidden] [ref=f4e245]: “Before we used a kanban...
+                  - paragraph [aria-hidden] [ref=f4e247]: “Before we used a kanban on Notion, but Fider allows us to involve our client community a lot better.”
+                - generic [aria-hidden] [ref=f4e250]:
+                  - generic [aria-hidden] [ref=f4e251]: Simon Zilinskas
+                  - generic [aria-hidden] [ref=f4e252]: Product Manager
+            - generic [aria-hidden] [ref=f4e253]:
+              - generic [aria-hidden] [ref=f4e254]:
+                - generic [aria-hidden] [ref=f4e255]:
+                  - generic [aria-hidden] [ref=f4e256]: “I didn’t realize how..
+                  - paragraph [aria-hidden] [ref=f4e258]: “I didn’t realize how much valuable feedback we were missing until we started using Fider.”
+                - generic [aria-hidden] [ref=f4e261]:
+                  - generic [aria-hidden] [ref=f4e262]: Craig Newman
+                  - generic [aria-hidden] [ref=f4e263]: CEO
+              - generic [aria-hidden] [ref=f4e264]:
+                - generic [aria-hidden] [ref=f4e265]:
+                  - generic [aria-hidden] [ref=f4e266]: “Fider made it so easy to centralize feedback...
+                  - paragraph [aria-hidden] [ref=f4e268]: “Fider made it so easy to centralize feedback. Our team and our community both love it!.”
+                - generic [aria-hidden] [ref=f4e271]:
+                  - generic [aria-hidden] [ref=f4e272]: Jordan Smith
+                  - generic [aria-hidden] [ref=f4e273]: Community Manager
+        - group [aria-hidden] [ref=f4e274]:
+          - generic [aria-hidden] [ref=f4e276]:
+            - generic [aria-hidden] [ref=f4e277]:
+              - heading [level=2] [aria-hidden] [ref=f4e279]: Don't take our word for it, here's what others say about Fider...
+              - generic [aria-hidden] [ref=f4e280]:
+                - generic [aria-hidden] [ref=f4e281]:
+                  - generic [aria-hidden] [ref=f4e282]: “Before we used a kanban...
+                  - paragraph [aria-hidden] [ref=f4e284]: “Before we used a kanban on Notion, but Fider allows us to involve our client community a lot better.”
+                - generic [aria-hidden] [ref=f4e287]:
+                  - generic [aria-hidden] [ref=f4e288]: Simon Zilinskas
+                  - generic [aria-hidden] [ref=f4e289]: Product Manager
+            - generic [aria-hidden] [ref=f4e290]:
+              - generic [aria-hidden] [ref=f4e291]:
+                - generic [aria-hidden] [ref=f4e292]:
+                  - generic [aria-hidden] [ref=f4e293]: “I didn’t realize how..
+                  - paragraph [aria-hidden] [ref=f4e295]: “I didn’t realize how much valuable feedback we were missing until we started using Fider.”
+                - generic [aria-hidden] [ref=f4e298]:
+                  - generic [aria-hidden] [ref=f4e299]: Craig Newman
+                  - generic [aria-hidden] [ref=f4e300]: CEO
+              - generic [aria-hidden] [ref=f4e301]:
+                - generic [aria-hidden] [ref=f4e302]:
+                  - generic [aria-hidden] [ref=f4e303]: “Fider made it so easy to centralize feedback...
+                  - paragraph [aria-hidden] [ref=f4e305]: “Fider made it so easy to centralize feedback. Our team and our community both love it!.”
+                - generic [aria-hidden] [ref=f4e308]:
+                  - generic [aria-hidden] [ref=f4e309]: Jordan Smith
+                  - generic [aria-hidden] [ref=f4e310]: Community Manager
+      - text:  
+      - generic [ref=f4e311]:
+        - button "Show slide 1 of 3" [pressed] [ref=f4e312] [cursor=pointer]
+        - button "Show slide 2 of 3" [ref=f4e313] [cursor=pointer]
+        - button "Show slide 3 of 3" [ref=f4e314] [cursor=pointer]
+    - text:  
+    - generic [ref=f4e318]:
+      - generic [ref=f4e319]:
+        - heading "Take the next step" [level=2] [ref=f4e320]
+        - paragraph [ref=f4e322]: You can use Fider totally free and without any commitment. It only takes a few minutes to get up and running. There’s no card or payment details needed for this next step.
+        - link "Get Fider For Free" [ref=f4e325] [cursor=pointer]:
+          - /url: https://login.fider.io/signup
+      - generic [ref=f4e327]:
+        - generic [ref=f4e328]: Full access
+        - generic [ref=f4e330]: No credit card required
+        - generic [ref=f4e332]: Cancel anytime
+    - generic [ref=f4e337]:
+      - generic [ref=f4e339]:
+        - heading "Frequently Asked Questions" [level=2] [ref=f4e341]
+        - paragraph [ref=f4e342]: Have a question? Find our most commonly asked questions below.
+      - list [ref=f4e345]:
+        - listitem [ref=f4e346]:
+          - generic [ref=f4e347]:
+            - heading "Who does Fider work best for?" [level=3] [ref=f4e349] [cursor=pointer]
+            - generic [ref=f4e355]:
+              - paragraph [ref=f4e356]:
+                - text: Fider for
+                - strong [ref=f4e357]: product managers
+                - text: ","
+                - strong [ref=f4e358]: customer success
+                - text: teams,
+                - strong [ref=f4e359]: startups
+                - text: "- if you care about what your users or team think and want a better way to listen and collect feedback, Fider’s for you."
+              - paragraph [ref=f4e360]: ‍
+              - paragraph [ref=f4e361]:
+                - text: It works particularly well for
+                - strong [ref=f4e362]: SAAS businesses
+                - text: ","
+                - strong [ref=f4e363]: mobile app companies
+                - text: and
+                - strong [ref=f4e364]: game developers
+                - text: .
+              - paragraph [ref=f4e365]: ‍
+              - paragraph [ref=f4e366]: It’s your not-so-secret weapon to help build stuff people actually want.
+        - listitem [ref=f4e367]:
+          - generic [ref=f4e368]:
+            - heading "How easy is it to set up Fider?" [level=3] [ref=f4e370] [cursor=pointer]
+            - generic [ref=f4e376]:
+              - paragraph [ref=f4e377]:
+                - text: It’s ridiculously easy. Genuinely like,
+                - strong [ref=f4e378]: “you’ll be up and running in 5 minutes” easy
+                - text: .
+              - paragraph [ref=f4e379]: ‍
+              - paragraph [ref=f4e380]: Start by creating an account, tweak the settings for your brand, and share your feedback link. Share it by email, LinkedIn, social media, an in app notification - that's down to you. No tech wizardry required - it’s designed to make your life easier, not more complicated.
+        - listitem [ref=f4e381]:
+          - generic [ref=f4e382]:
+            - heading "Can I see an example Fider board?" [level=3] [ref=f4e384] [cursor=pointer]
+            - generic [ref=f4e390]:
+              - paragraph [ref=f4e391]:
+                - text: Of course you can,
+                - link [ref=f4e392] [cursor=pointer]:
+                  - /url: https://feedback.fider.io/
+                  - strong [ref=f4e393]: here's our very own board
+                - strong [ref=f4e394]
+                - text: where you can see what's going on at Fider and register and vote on any ideas you like the look of.
+              - paragraph [ref=f4e395]: ‍
+              - paragraph [ref=f4e396]:
+                - text: Here's
+                - link [ref=f4e397] [cursor=pointer]:
+                  - /url: https://apollo.fider.io/
+                  - strong [ref=f4e398]: another good example
+                - text: ", and"
+                - link [ref=f4e399] [cursor=pointer]:
+                  - /url: https://lightburn.fider.io/?view=most-wanted
+                  - strong [ref=f4e400]: another
+                - text: .
+        - listitem [ref=f4e401]:
+          - generic [ref=f4e402]:
+            - heading "Can I use Fider for my team internally?" [level=3] [ref=f4e404] [cursor=pointer]
+            - paragraph [ref=f4e411]: Absolutely! If you’ve got a team brimming with ideas (or complaints!), you can use it internally to collect and organize those thoughts. You'll find it perfect for keeping everyone on the same page and prioritizing what’s next together.
+        - listitem [ref=f4e412]:
+          - generic [ref=f4e413]:
+            - heading "How much does Fider cost?" [level=3] [ref=f4e415] [cursor=pointer]
+            - generic [ref=f4e421]:
+              - paragraph [ref=f4e422]: Fider is free!
+              - paragraph [ref=f4e423]: ‍
+              - paragraph [ref=f4e424]: The only limit is a fair use policy of 250 feedback items, which is more than most need.
+              - paragraph [ref=f4e425]: ‍
+              - paragraph [ref=f4e426]: You get unlimited customers, feedback, discussion, voting, and members, along with customization options, multiple languages, and integration capabilities.
+              - paragraph [ref=f4e427]: ‍
+              - paragraph [ref=f4e428]: We also have a 'Pro' plan for $25 with a few more features if you become more of an advanced user, things like content moderation and SEO indexing.
+        - listitem [ref=f4e429]:
+          - generic [ref=f4e430]:
+            - heading "I could just use a spreadsheet right?" [level=3] [ref=f4e432] [cursor=pointer]
+            - generic [ref=f4e438]:
+              - paragraph [ref=f4e439]: Go for it! 😬 Actually, please don't. Spreadsheets and emails are fine until they aren’t. They get messy fast, better to leave them for the bean counters. Fider keeps everything organized, searchable, and clear. Plus, the voting system and discussion on each feature makes it a no-brainer to see what matters most at a glance.
+              - paragraph [ref=f4e440]: ‍
+              - paragraph [ref=f4e441]: Fider is way better than drowning in excel.
+        - listitem [ref=f4e442]:
+          - generic [ref=f4e443]:
+            - heading "Is there a long term commitment?" [level=3] [ref=f4e445] [cursor=pointer]
+            - generic [ref=f4e451]:
+              - paragraph [ref=f4e452]: No, not at all. There's no reason to tie anyone into a long-term contract these days.
+              - paragraph [ref=f4e453]: ‍
+              - paragraph [ref=f4e454]:
+                - text: Even if you just want to try for a month or two you, you're in charge, you can cancel instantly whenever you need (but we hope you won't need). It's all explained in
+                - link "policies and terms" [ref=f4e455] [cursor=pointer]:
+                  - /url: "#"
+                - text: if you want to read the legal side of things.
+  - generic [ref=f4e456]:
+    - generic [ref=f4e459]:
+      - generic [ref=f4e460]:
+        - link [ref=f4e462] [cursor=pointer]:
+          - /url: /
+        - generic [ref=f4e526]: Your no-fluff product feedback board.
+      - generic [ref=f4e527]:
+        - generic [ref=f4e529]:
+          - link "Home" [ref=f4e531] [cursor=pointer]:
+            - /url: /
+          - link "About" [ref=f4e534] [cursor=pointer]:
+            - /url: /about-us
+          - link "Support" [ref=f4e537] [cursor=pointer]:
+            - /url: /support
+          - link "Blog" [ref=f4e540] [cursor=pointer]:
+            - /url: /blog
+          - link "Pricing" [ref=f4e543] [cursor=pointer]:
+            - /url: /pricing
+          - link "Fider Docs" [ref=f4e546] [cursor=pointer]:
+            - /url: https://docs.fider.io
+        - generic [ref=f4e549]:
+          - link "Bluesky" [ref=f4e551] [cursor=pointer]:
+            - /url: https://bsky.app/profile/fider.io
+          - link "GitHub" [ref=f4e558] [cursor=pointer]:
+            - /url: https://github.com/getfider/fider
+        - generic [ref=f4e565]:
+          - link "Terms & Policies" [ref=f4e567] [cursor=pointer]:
+            - /url: /legal
+          - link "Privacy Policy" [ref=f4e570] [cursor=pointer]:
+            - /url: /legal/privacy
+          - link "Self Hosting" [ref=f4e573] [cursor=pointer]:
+            - /url: https://docs.fider.io/self-hosted/
+    - generic [ref=f4e577]:
+      - generic [ref=f4e578]: "Fider is a project by Northern App Labs Ltd.Company No: 15777089"
+      - generic [ref=f4e579]: ©2026 Fider.io

@@ -1,23 +1,46 @@
 {{define "title"}}Sign in · Wo Bin{{end}}
 
 {{define "content"}}
-<main class="max-w-sm mx-auto mt-12 px-4">
-  <div class="bg-white rounded-lg border border-black p-6">
-    <h1 class="font-display text-xl font-bold">Sign in to Wo Bin</h1>
-    <p class="mt-1 text-sm text-grey">Track where you work. Claim money back.</p>
-    <form method="post" action="/login" class="mt-6 space-y-4">
-      <input type="hidden" name="gorilla.csrf.Token" value="{{csrfField .Request}}">
-      <label class="block text-sm font-medium">
-        Email
-        <input type="email" name="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
-      </label>
-      <label class="block text-sm font-medium">
-        Password
-        <input type="password" name="password" required autocomplete="current-password" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
-      </label>
-      <button type="submit" class="w-full rounded-lg border border-black bg-primary px-6 py-3 font-display font-medium text-primary-ink">Sign in</button>
-    </form>
-    <p class="mt-4 text-sm">No account? <a href="/register" class="underline">Create one</a></p>
+<main id="main" class="wrap max-w-sm pt-10 md:pt-16">
+  <div class="flex flex-col items-center text-center">
+    <span class="wordmark text-lg">{{template "brand-mark" .}}Wo Bin</span>
+    <p class="card-note mt-1">Track where you work. Claim money back.</p>
   </div>
+
+  <div class="card mt-5">
+    <h1 class="page-title">Sign in</h1>
+
+    {{with .Data}}{{with .Error}}<p class="error-banner mt-3" role="alert">{{.}}</p>{{end}}{{end}}
+
+    <form method="post" action="/login" class="mt-4 flex flex-col gap-4">
+      {{csrfField .Request}}
+
+      <div class="field">
+        <label class="field-label" for="email">Email</label>
+        <span class="field-hint" id="email-hint">The address you registered with.</span>
+        <input class="field-input" id="email" name="email" type="email" required autocomplete="username" aria-describedby="email-hint" aria-invalid="false" data-error="email-error">
+        <p class="field-error" id="email-error">Enter an email address in the format you@example.com.</p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="password">Password</label>
+        <input class="field-input" id="password" name="password" type="password" required autocomplete="current-password" aria-invalid="false" data-error="password-error">
+        <p class="field-error" id="password-error">Please enter your password.</p>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full">Sign in</button>
+    </form>
+
+    <p class="mt-4 text-sm">
+      No account yet? <a class="underline" href="/register">Create one</a>
+    </p>
+  </div>
+
+  <ul class="legend mt-5 justify-center" aria-label="What you can record">
+    <li class="legend-item"><span class="swatch swatch--home" aria-hidden="true"></span>Home</li>
+    <li class="legend-item"><span class="swatch swatch--office" aria-hidden="true"></span>Office</li>
+    <li class="legend-item"><span class="swatch swatch--vacation" aria-hidden="true"></span>Vacation</li>
+    <li class="legend-item"><span class="swatch swatch--sick" aria-hidden="true"></span>Sick</li>
+  </ul>
 </main>
 {{end}}

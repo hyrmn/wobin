@@ -1,26 +1,48 @@
 {{define "title"}}Create account · Wo Bin{{end}}
 
 {{define "content"}}
-<main class="max-w-sm mx-auto mt-12 px-4">
-  <div class="bg-white rounded-lg border border-black p-6">
-    <h1 class="font-display text-xl font-bold">Create your account</h1>
-    <form method="post" action="/register" class="mt-6 space-y-4">
-      <input type="hidden" name="gorilla.csrf.Token" value="{{csrfField .Request}}">
-      <label class="block text-sm font-medium">
-        Name
-        <input type="text" name="name" autocomplete="name" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
-      </label>
-      <label class="block text-sm font-medium">
-        Email
-        <input type="email" name="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
-      </label>
-      <label class="block text-sm font-medium">
-        Password
-        <input type="password" name="password" required minlength="8" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-ink/30 px-3 py-2">
-      </label>
-      <button type="submit" class="w-full rounded-lg border border-black bg-primary px-6 py-3 font-display font-medium text-primary-ink">Create account</button>
+<main id="main" class="wrap max-w-sm pt-10 md:pt-16">
+  <div class="flex flex-col items-center text-center">
+    <span class="wordmark text-lg">{{template "brand-mark" .}}Wo Bin</span>
+    <p class="card-note mt-1">One account, one year of work days.</p>
+  </div>
+
+  <div class="card mt-5">
+    <h1 class="page-title">Create your account</h1>
+
+    {{with .Data}}{{with .Error}}<p class="error-banner mt-3" role="alert">{{.}}</p>{{end}}{{end}}
+
+    <form method="post" action="/register" class="mt-4 flex flex-col gap-4">
+      {{csrfField .Request}}
+
+      <div class="field">
+        <label class="field-label" for="name">Name</label>
+        <input class="field-input" id="name" name="name" type="text" autocomplete="name" maxlength="80" aria-invalid="false" data-error="name-error">
+        <p class="field-error" id="name-error">Please enter your name.</p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="email">Email</label>
+        <span class="field-hint" id="email-hint">The address you sign in with.</span>
+        <input class="field-input" id="email" name="email" type="email" required autocomplete="username" aria-describedby="email-hint" aria-invalid="false" data-error="email-error">
+        <p class="field-error" id="email-error">Enter an email address in the format you@example.com.</p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="password">Password</label>
+        <ul class="field-hint-list" id="password-rules">
+          <li>At least 8 characters</li>
+        </ul>
+        <input class="field-input" id="password" name="password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="password-rules" aria-invalid="false" data-error="password-error">
+        <p class="field-error" id="password-error">Your password needs at least 8 characters.</p>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full">Create account</button>
     </form>
-    <p class="mt-4 text-sm">Already registered? <a href="/login" class="underline">Sign in</a></p>
+
+    <p class="mt-4 text-sm">
+      Already registered? <a class="underline" href="/login">Sign in</a>
+    </p>
   </div>
 </main>
 {{end}}

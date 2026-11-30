@@ -1,75 +1,107 @@
 {{define "title"}}Bulk edit · Wo Bin{{end}}
 
 {{define "content"}}
-<main class="max-w-lg mx-auto px-4 py-4" x-data="bulk()">
-  <header class="flex items-center justify-between">
-    <h1 class="font-display text-lg font-bold">Bulk edit</h1>
-    <a href="/" class="text-sm underline">&larr; Calendar</a>
+{{template "app-header" .}}
+<main id="main" class="wrap pb-24 md:pb-10" x-data="bulk()">
+
+  <header class="mt-4 mb-3 md:mt-6">
+    <h1 class="page-title">Bulk edit</h1>
+    <p class="card-note">Fill a range once instead of tapping day by day. Today is {{.Data.Today}}.</p>
   </header>
 
-  <section class="mt-4 bg-white rounded-lg border border-black p-4">
-    <h2 class="font-display font-semibold">Add date ranges</h2>
-    <p class="text-xs text-grey mt-1">Each row applies one status to every day from start to end. Weekends are skipped unless you opt in.</p>
+  <section class="card">
+    <h2 class="card-title">Date ranges</h2>
+    <p class="card-note">Each row applies one status to every day from start to end. Saturdays and Sundays are skipped unless you include them.</p>
 
-    <form hx-post="/bulk/ranges" hx-target="#bulk-result" class="mt-4 space-y-3">
+    <form hx-post="/bulk/ranges" hx-target="#bulk-result" hx-swap="innerHTML" class="mt-4">
       <template x-for="(row, i) in rows" :key="i">
-        <div class="flex flex-wrap items-end gap-2 border-b border-ink/10 pb-3">
-          <label class="text-xs font-medium flex-1 min-w-28">
-            Start
-            <input type="date" :name="'from-' + i" x-model="row.from" required class="mt-1 w-full rounded-lg border border-ink/30 px-2 py-2">
-          </label>
-          <label class="text-xs font-medium flex-1 min-w-28">
-            End
-            <input type="date" :name="'to-' + i" x-model="row.to" required class="mt-1 w-full rounded-lg border border-ink/30 px-2 py-2">
-          </label>
-          <label class="text-xs font-medium flex-1 min-w-28">
-            Status
-            <select :name="'status-' + i" x-model="row.status" class="mt-1 w-full rounded-lg border border-ink/30 px-2 py-2">
-              <option value="vacation">Vacation</option>
+        <div class="range-row">
+          <div class="field">
+            <label class="field-label" :for="'from-' + i">Start</label>
+            <input class="field-input" type="date" :id="'from-' + i" :name="'from-' + i" x-model="row.from" required>
+          </div>
+          <div class="field">
+            <label class="field-label" :for="'to-' + i">End</label>
+            <input class="field-input" type="date" :id="'to-' + i" :name="'to-' + i" x-model="row.to" required>
+          </div>
+          <div class="field">
+            <label class="field-label" :for="'status-' + i">Status</label>
+            <select class="field-input" :id="'status-' + i" :name="'status-' + i" x-model="row.status">
               <option value="home">Home</option>
               <option value="office">Office</option>
+              <option value="vacation">Vacation</option>
               <option value="sick">Sick</option>
             </select>
-          </label>
-          <label class="text-xs flex items-center gap-1 pb-2">
-            <input type="checkbox" :name="'weekends-' + i" x-model="row.weekends"> incl. weekends
-          </label>
-          <button type="button" @click="remove(i)" class="text-xs underline">Remove</button>
+          </div>
+          <div class="range-foot">
+            <label class="flex items-center gap-2 text-xs">
+              <input type="checkbox" :name="'weekends-' + i" value="1" x-model="row.weekends">
+              Include weekends
+            </label>
+            <button type="button" class="btn btn-quiet btn-danger text-xs" @click="remove(i)" x-show="rows.length > 1">Remove row</button>
+          </div>
         </div>
       </template>
-      <div class="flex justify-between items-center">
-        <button type="button" @click="add()" class="text-sm underline">+ Add row</button>
-        <button type="submit" class="rounded-lg border border-black bg-primary px-4 py-2 font-display font-medium text-primary-ink">Apply ranges</button>
+
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" class="btn" @click="add()">Add another row</button>
+        <button type="submit" class="btn btn-primary">Apply ranges</button>
       </div>
     </form>
   </section>
 
-  <section class="mt-4 bg-white rounded-lg border border-black p-4">
-    <h2 class="font-display font-semibold">CSV import</h2>
-    <p class="text-xs text-grey mt-1">Download the template, fill in <code>date,status</code> rows, upload it back.</p>
-    <div class="mt-3 flex flex-wrap items-center gap-2">
-      <a href="/bulk/template.csv" class="rounded-lg border border-black px-3 py-2 font-display text-sm">Download template</a>
-      <form hx-post="/bulk/csv" hx-target="#bulk-result" hx-encoding="multipart/form-data">
-        <input type="file" name="file" accept=".csv,text/csv" required class="text-xs">
-        <button type="submit" class="rounded-lg border border-black bg-primary px-4 py-2 font-display text-sm font-medium text-primary-ink">Upload</button>
+  <section class="card mt-4">
+    <h2 class="card-title">CSV import</h2>
+    <p class="card-note">The template has one day per row: <code>date,status</code>, for example <code>2026-12-24,vacation</code>. Every row is checked before anything is saved.</p>
+
+    <div class="mt-3 flex flex-wrap items-end gap-3">
+      <a class="btn" href="/bulk/template.csv" download>Download template</a>
+      <form hx-post="/bulk/csv" hx-target="#bulk-result" hx-swap="innerHTML" hx-encoding="multipart/form-data" class="flex flex-wrap items-end gap-2">
+        <div class="field">
+          <label class="field-label" for="csv-file">CSV file</label>
+          <input class="field-input text-xs" id="csv-file" type="file" name="file" accept=".csv,text/csv" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Upload CSV</button>
       </form>
     </div>
   </section>
 
-  <div id="bulk-result" class="mt-4"></div>
+  <div id="bulk-result" class="mt-4" aria-live="polite"></div>
 </main>
-{{end}}
+{{template "mobile-nav" .}}
 
 <script>
 function bulk() {
   return {
     rows: [{ from: '', to: '', status: 'vacation', weekends: false }],
+
     add() {
       this.rows.push({ from: '', to: '', status: 'vacation', weekends: false });
     },
-    remove(i) {
-      this.rows.splice(i, 1);
-    },
+
+    remove(index) {
+      this.rows.splice(index, 1);
+    }
   };
 }
 </script>
+{{end}}
+
+{{/* Result of a range or CSV import. Rendered by the server into
+     #bulk-result after an htmx post. */}}
+{{define "bulk-result"}}
+<div class="result-card{{if .Data.Errors}} is-error{{end}}">
+  <p class="result-title">
+    {{if .Data.Errors}}Finished with problems{{else}}Done{{end}}
+  </p>
+  <p class="text-sm text-grey">
+    Applied <strong class="text-ink">{{.Data.Applied}}</strong> day(s).
+    {{if .Data.Skipped}}Skipped <strong class="text-ink">{{.Data.Skipped}}</strong> day(s).{{end}}
+  </p>
+  {{if .Data.Errors}}
+  <ul class="result-list">
+    {{range .Data.Errors}}<li>{{.}}</li>{{end}}
+  </ul>
+  {{end}}
+</div>
+{{end}}

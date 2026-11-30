@@ -1,38 +1,93 @@
 {{define "title"}}Report {{.Data.Year}} · Wo Bin{{end}}
 
 {{define "content"}}
-<main class="max-w-lg mx-auto px-4 py-4">
-  <header class="flex items-center justify-between">
-    <h1 class="font-display text-lg font-bold">Report {{.Data.Year}}</h1>
-    <a href="/" class="text-sm underline">&larr; Calendar</a>
+{{template "app-header" .}}
+<main id="main" class="wrap pb-24 md:pb-10" x-data="report()">
+
+  <header class="mt-4 mb-3 md:mt-6">
+    <div class="month-nav">
+      <a class="btn btn-icon" href="/report?year={{.Data.Year}}" data-year-step="-1" aria-label="Previous year">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      </a>
+      <div class="month-label">
+        <h1 class="page-title">Report {{.Data.Year}}</h1>
+        <p class="card-note">Days per month, for your tax filing.</p>
+      </div>
+      <a class="btn btn-icon" href="/report?year={{.Data.Year}}" data-year-step="1" aria-label="Next year">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+      </a>
+    </div>
   </header>
 
-  <div class="mt-4 bg-white rounded-lg border border-black p-4 overflow-x-auto">
-    <table class="w-full text-sm">
-      <thead>
-        <tr class="text-left text-grey border-b border-ink/10">
-          <th class="py-2 pr-3 font-medium">Month</th>
-          <th class="py-2 px-3 font-medium">Home</th>
-          <th class="py-2 px-3 font-medium">Office</th>
-          <th class="py-2 px-3 font-medium">Vacation</th>
-          <th class="py-2 px-3 font-medium">Sick</th>
-        </tr>
-      </thead>
-      <tbody>
-        {{range .Data.Months}}
-        <tr class="border-b border-ink/5">
-          <td class="py-2 pr-3">{{.Month}}</td>
-          <td class="py-2 px-3">{{index .Counts "home"}}</td>
-          <td class="py-2 px-3">{{index .Counts "office"}}</td>
-          <td class="py-2 px-3">{{index .Counts "vacation"}}</td>
-          <td class="py-2 px-3">{{index .Counts "sick"}}</td>
-        </tr>
-        {{end}}
-      </tbody>
-    </table>
-    <!-- Wave 2: .Data.Months rendered from the database; year total row appended -->
+  <div class="card p-0 overflow-hidden">
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption class="px-3 pt-3">Days recorded per month</caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Home</th>
+            <th scope="col">Office</th>
+            <th scope="col">Vacation</th>
+            <th scope="col">Sick</th>
+          </tr>
+        </thead>
+        <tbody id="report-rows">
+          {{range .Data.Months}}
+          <tr data-home="{{index .Counts "home"}}" data-office="{{index .Counts "office"}}" data-vacation="{{index .Counts "vacation"}}" data-sick="{{index .Counts "sick"}}">
+            <th scope="row" class="font-normal">{{.Month}}</th>
+            <td>{{index .Counts "home"}}</td>
+            <td>{{index .Counts "office"}}</td>
+            <td>{{index .Counts "vacation"}}</td>
+            <td>{{index .Counts "sick"}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td data-total="home">0</td>
+            <td data-total="office">0</td>
+            <td data-total="vacation">0</td>
+            <td data-total="sick">0</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   </div>
 
-  <a href="/report.csv?year={{.Data.Year}}" class="mt-4 inline-block rounded-lg border border-black bg-primary px-4 py-2 font-display text-sm font-medium text-primary-ink">Download CSV</a>
+  <p class="card-note mt-3">
+    The Home column is what counts towards the <span lang="de">Homeoffice-Pauschale</span>. Weekends are not counted.
+  </p>
+
+  <div class="mt-4 flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="/report.csv?year={{.Data.Year}}" download>Download CSV</a>
+    <a class="btn" href="/">Back to the calendar</a>
+  </div>
 </main>
+{{template "mobile-nav" .}}
+
+<script>
+function report() {
+  return {
+    init() {
+      var year = {{.Data.Year}};
+      document.querySelectorAll('[data-year-step]').forEach(function (link) {
+        link.setAttribute('href', '/report?year=' + (year + parseInt(link.dataset.yearStep, 10)));
+      });
+
+      var totals = { home: 0, office: 0, vacation: 0, sick: 0 };
+      document.querySelectorAll('#report-rows tr').forEach(function (row) {
+        Object.keys(totals).forEach(function (key) {
+          totals[key] += parseInt(row.dataset[key] || '0', 10);
+        });
+      });
+      Object.keys(totals).forEach(function (key) {
+        var cell = document.querySelector('[data-total="' + key + '"]');
+        if (cell) cell.textContent = String(totals[key]);
+      });
+    }
+  };
+}
+</script>
 {{end}}

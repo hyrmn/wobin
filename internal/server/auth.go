@@ -2,7 +2,14 @@ package server
 
 import (
 	"context"
+	"encoding/gob"
+	"net"
 	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
 
 	"wobin/internal/server/store"
 )
@@ -11,10 +18,18 @@ type ctxKey int
 
 const userCtxKey ctxKey = 0
 
+// scs persists session values (map[string]any) via gob, which requires the
+// concrete type to be registered once. The pointer type is registered so a
+// decoded session yields *store.User (what currentUser asserts).
+func init() {
+	gob.Register(&store.User{})
+}
+
 // currentUser returns the authenticated user for the request, if any.
 //
-// Wave 2 (backend) replaces the dev bypass with a real session lookup: the
-// scs session stores the user ID after login and this method loads it.
+// The session stores the logged-in *store.User under "user" (set at login).
+// WOBIN_DEV_AUTH_BYPASS=true short-circuits every request as a fake user — a
+// development-only path that must never be enabled in production.
 func (s *Server) currentUser(r *http.Request) *store.User {
 	if s.cfg.DevAuthBypass {
 		return &store.User{ID: 1, Email: "dev@wobin.local", Name: "Dev"}
@@ -25,10 +40,16 @@ func (s *Server) currentUser(r *http.Request) *store.User {
 	return nil
 }
 
-// userFrom reads the user set by requireUser out of the request context.
+// userFrom reads the user set by requireUser/requirePAT out of the request
+// context.
 func userFrom(r *http.Request) *store.User {
 	u, _ := r.Context().Value(userCtxKey).(*store.User)
 	return u
+}
+
+// withUser returns a context carrying the authenticated user.
+func withUser(r *http.Request, u *store.User) context.Context {
+	return context.WithValue(r.Context(), userCtxKey, u)
 }
 
 // requireUser guards page routes: unauthenticated requests are redirected
@@ -41,4 +62,163 @@ func (s *Server) requireUser(next http.HandlerFunc) http.HandlerFunc {
 		}
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 	}
+}
+
+// ---------------------------------------------------------------------------
+// Login throttling (in-memory, per IP+email)
+
+const (
+	throttleMaxFails = 5                // failures before lockout
+	throttleLockout  = 10 * time.Minute // lockout duration
+)
+
+type throttleState struct {
+	fails    int
+	lastFail time.Time
+	lockedTo time.Time
+}
+
+type loginThrottle struct {
+	mu     sync.Mutex
+	states map[string]*throttleState
+}
+
+func newLoginThrottle() *loginThrottle {
+	return &loginThrottle{states: map[string]*throttleState{}}
+}
+
+func throttleKey(r *http.Request, email string) string {
+	ip := r.RemoteAddr
+	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
+		ip = strings.TrimSpace(strings.Split(fwd, ",")[0])
+	} else if host, _, err := net.SplitHostPort(ip); err == nil {
+		ip = host // ignore the per-connection source port
+	}
+	return ip + "|" + strings.ToLower(strings.TrimSpace(email))
+}
+
+// locked reports whether the key is currently locked out.
+func (t *loginThrottle) locked(key string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	st, ok := t.states[key]
+	return ok && time.Now().Before(st.lockedTo)
+}
+
+// fail records a failed attempt, possibly locking the key.
+func (t *loginThrottle) fail(key string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	st, ok := t.states[key]
+	if !ok || time.Since(st.lastFail) > throttleLockout {
+		st = &throttleState{}
+		t.states[key] = st
+	}
+	st.fails++
+	st.lastFail = time.Now()
+	if st.fails >= throttleMaxFails {
+		st.lockedTo = time.Now().Add(throttleLockout)
+		st.fails = 0
+	}
+}
+
+// reset forgets failures after a successful login.
+func (t *loginThrottle) reset(key string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	delete(t.states, key)
+}
+
+// ---------------------------------------------------------------------------
+// Auth handlers
+
+func (s *Server) loginUser(w http.ResponseWriter, r *http.Request, u *store.User) {
+	// Rotate the session token on privilege change (fixation defense).
+	s.session.RenewToken(r.Context())
+	s.session.Put(r.Context(), "user", u)
+}
+
+func (s *Server) postLogin(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", http.StatusBadRequest)
+		return
+	}
+	email := strings.TrimSpace(r.PostFormValue("email"))
+	password := r.PostFormValue("password")
+
+	key := throttleKey(r, email)
+	if s.throttle.locked(key) {
+		s.renderLoginError(w, r, "Too many failed attempts. Try again in a few minutes.")
+		return
+	}
+
+	u, err := s.store.UserByEmail(r.Context(), email)
+	if err != nil {
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	if u == nil || bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
+		s.throttle.fail(key)
+		s.renderLoginError(w, r, "Email or password is incorrect.")
+		return
+	}
+	s.throttle.reset(key)
+	s.loginUser(w, r, u)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (s *Server) renderLoginError(w http.ResponseWriter, r *http.Request, msg string) {
+	s.render(w, r, "login", struct{ Error string }{msg})
+}
+
+func (s *Server) postRegister(w http.ResponseWriter, r *http.Request) {
+	if !s.cfg.RegistrationOpen {
+		http.NotFound(w, r)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", http.StatusBadRequest)
+		return
+	}
+	name := strings.TrimSpace(r.PostFormValue("name"))
+	email := strings.TrimSpace(r.PostFormValue("email"))
+	password := r.PostFormValue("password")
+
+	if email == "" || !strings.Contains(email, "@") {
+		s.renderRegisterError(w, r, "Please enter a valid email address.")
+		return
+	}
+	if len(password) < 8 {
+		s.renderRegisterError(w, r, "Password must be at least 8 characters.")
+		return
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	u, err := s.store.CreateUser(r.Context(), email, name, string(hash))
+	if err == store.ErrDuplicateEmail {
+		s.renderRegisterError(w, r, "That email is already registered.")
+		return
+	}
+	if err != nil {
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	s.loginUser(w, r, u)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (s *Server) renderRegisterError(w http.ResponseWriter, r *http.Request, msg string) {
+	s.render(w, r, "register", struct{ Error string }{msg})
+}
+
+func (s *Server) postLogout(w http.ResponseWriter, r *http.Request) {
+	if err := s.session.Destroy(r.Context()); err != nil {
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }

@@ -4,12 +4,23 @@
 package main
 
 import (
+	"bufio"
+	"context"
+	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
+	"strings"
+	"syscall"
+
+	"golang.org/x/crypto/bcrypt"
+	"golang.org/x/term"
 
 	"wobin/internal/server"
+	"wobin/internal/server/store"
+
+	_ "time/tzdata" // static binary: carry zone data for Europe/Berlin
 )
 
 func main() {
@@ -21,10 +32,9 @@ func main() {
 	case "serve":
 		serve()
 	case "reset-password":
-		fmt.Println("reset-password: implemented in Wave 2")
-		os.Exit(1)
+		resetPassword(os.Args[2:])
 	default:
-		fmt.Fprintf(os.Stderr, "unknown subcommand %q (try: serve)\n", os.Args[1])
+		fmt.Fprintf(os.Stderr, "unknown subcommand %q (try: serve, reset-password)\n", os.Args[1])
 		os.Exit(2)
 	}
 }
@@ -43,4 +53,89 @@ func serve() {
 		slog.Error("server stopped", "err", err)
 		os.Exit(1)
 	}
+}
+
+// resetPassword sets a new password for an account, prompted on the box.
+// Usage: wobin-server reset-password --email someone@example.com
+func resetPassword(args []string) {
+	fs := flag.NewFlagSet("reset-password", flag.ExitOnError)
+	email := fs.String("email", "", "email of the account to reset")
+	_ = fs.Parse(args)
+	if *email == "" {
+		fmt.Fprintln(os.Stderr, "usage: wobin-server reset-password --email someone@example.com")
+		os.Exit(2)
+	}
+
+	cfg := server.ConfigFromEnv()
+	st, err := store.Open(cfg.DBPath)
+	if err != nil {
+		slog.Error("open db", "err", err)
+		os.Exit(1)
+	}
+	defer st.Close()
+
+	ctx := context.Background()
+	u, err := st.UserByEmail(ctx, *email)
+	if err != nil {
+		slog.Error("lookup user", "err", err)
+		os.Exit(1)
+	}
+	if u == nil {
+		fmt.Fprintf(os.Stderr, "no account with email %q\n", strings.ToLower(strings.TrimSpace(*email)))
+		os.Exit(1)
+	}
+
+	password, err := readPasswordTwice()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		os.Exit(1)
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		slog.Error("hash password", "err", err)
+		os.Exit(1)
+	}
+	if err := st.UpdatePassword(ctx, u.ID, string(hash)); err != nil {
+		slog.Error("update password", "err", err)
+		os.Exit(1)
+	}
+	fmt.Printf("password updated for %s\n", u.Email)
+}
+
+// readPasswordTwice prompts for a new password (hidden when the terminal
+// supports it) and requires it to be typed identically twice.
+func readPasswordTwice() (string, error) {
+	pw1, err := promptPassword("New password: ")
+	if err != nil {
+		return "", err
+	}
+	if len(pw1) < 8 {
+		return "", fmt.Errorf("password must be at least 8 characters")
+	}
+	pw2, err := promptPassword("Repeat password: ")
+	if err != nil {
+		return "", err
+	}
+	if pw1 != pw2 {
+		return "", fmt.Errorf("passwords do not match")
+	}
+	return pw1, nil
+}
+
+func promptPassword(prompt string) (string, error) {
+	fmt.Print(prompt)
+	if term.IsTerminal(int(syscall.Stdin)) {
+		b, err := term.ReadPassword(int(syscall.Stdin))
+		fmt.Println()
+		if err != nil {
+			return "", err
+		}
+		return string(b), nil
+	}
+	// Non-interactive (piped) stdin: plain line read.
+	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	if err != nil && line == "" {
+		return "", err
+	}
+	return strings.TrimRight(line, "\r\n"), nil
 }
