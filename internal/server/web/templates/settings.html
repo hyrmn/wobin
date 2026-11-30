@@ -39,13 +39,15 @@ document.addEventListener('htmx:afterSwap', function (event) {
   var dialog = document.getElementById('token-reveal-dialog');
   if (dialog && !dialog.open) dialog.showModal();
 
-  /* The list did not change with the reveal, so pull a fresh copy of it. */
-  if (window.htmx) {
-    htmx.ajax('GET', '/settings', { target: '#token-list', select: '#token-list', swap: 'outerHTML' });
-  }
-
   if (!dialog) return;
-  dialog.addEventListener('close', function () { target.innerHTML = ''; });
+  /* Refresh the token list once the dialog closes (not while it is open):
+     swapping #token-list mid-revoke resets the two-step confirm state. */
+  dialog.addEventListener('close', function () {
+    target.innerHTML = '';
+    if (window.htmx) {
+      htmx.ajax('GET', '/settings', { target: '#token-list', select: '#token-list', swap: 'outerHTML' });
+    }
+  });
 
   var button = dialog.querySelector('[data-copy-token]');
   var bubble = dialog.querySelector('[data-copy-status]');
