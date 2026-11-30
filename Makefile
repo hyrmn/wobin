@@ -30,7 +30,7 @@ test-e2e: assets
 
 dev: assets
 	@echo "Serving on http://localhost:8080 (dev auth bypass ON; Ctrl-C to stop)"
-	WOBIN_DEV_AUTH_BYPASS=true go run ./cmd/wobin-server
+	WOBIN_DEV_AUTH_BYPASS=true WOBIN_COOKIE_SECURE=false go run ./cmd/wobin-server
 
 css-watch:
 	npm run watch:css

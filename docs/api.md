@@ -6,7 +6,14 @@ Base path: `/api/v1`. Authentication: `Authorization: Bearer wob_<token>` on eve
 {"error": {"code": "validation", "message": "human-readable message"}}
 ```
 
-with HTTP 400 (validation), 401 (missing/invalid token), 404 (unknown route/date), 500 (internal).
+Error codes are a fixed set:
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `validation` | 400 | malformed input (bad date, bad status, bad range) |
+| `auth` | 401 | missing or invalid token |
+| `not_found` | 404 | unknown route (never "unknown date" — dates are created implicitly) |
+| `internal` | 500 | unexpected server error |
 
 ## Endpoints
 
@@ -14,9 +21,9 @@ with HTTP 400 (validation), 401 (missing/invalid token), 404 (unknown route/date
 |---|---|---|---|
 | GET | `/api/v1/me` | — | whoami / token check → `{"id":1,"email":"…","name":"…"}` |
 | PUT | `/api/v1/days/{date}` | `{"status":"home"}` | upsert; **overwrites on repeat**; 204 on success |
-| DELETE | `/api/v1/days/{date}` | — | clear a day; 204 on success |
-| GET | `/api/v1/days?from=YYYY-MM-DD&to=YYYY-MM-DD` | — | list entries `{"days":[{"date":"…","status":"…"}]}` (also powers CLI month/year) |
-| POST | `/api/v1/days/bulk` | `{"days":[{"date","status"}…], "ranges":[{"from","to","status","includeWeekends"}…]}` | expand ranges (skip weekends unless `includeWeekends`), validate all, apply in one tx → `{"applied":N,"skipped":M}` |
+| DELETE | `/api/v1/days/{date}` | — | clear a day; **idempotent — always 204, even if no entry existed** |
+| GET | `/api/v1/days?from=YYYY-MM-DD&to=YYYY-MM-DD` | — | list entries `{"days":[{"date":"…","status":"…"}]}` (also powers CLI month/year). **Both `from` and `to` required (400 if missing); span ≤ 366 days.** |
+| POST | `/api/v1/days/bulk` | `{"days":[{"date","status"}…], "ranges":[{"from","to","status","includeWeekends"}…]}` | **atomic**: validate everything first; if anything is invalid, 400 with per-row errors and NOTHING written. Otherwise expand ranges, apply in one tx → `{"applied":N,"skipped":M}` |
 
 ## Examples
 
@@ -32,10 +39,12 @@ curl -X POST "$URL/api/v1/days/bulk" \
 
 ## Validation
 
-- Dates: ISO `YYYY-MM-DD` only.
+- Dates: ISO `YYYY-MM-DD`, **real calendar dates** (server parses strictly with `time.Parse("2006-01-02")` and rejects e.g. `2026-02-31`). Date strings are naive — no timezone component.
+- Statuses: exactly the four lowercase slugs on the wire. The server is strict; the CLI normalizes before sending.
 - Ranges: `from <= to`, span ≤ 366 days, status in the four slugs.
-- Bulk: up to 10,000 total days across explicit days and expanded ranges.
+- Bulk: up to 10,000 total days across explicit days and expanded ranges. **`skipped` counts weekends excluded from ranges only — explicit `days` entries are never weekend-skipped.** When an explicit day and a range (or two ranges) cover the same date, **last-in-request wins** (processed in array order).
 - A range crossing a year boundary applies to every day inside it (year boundary is not special).
+- Email addresses are normalized to lowercase at registration and login.
 
 ## Statuses
 
@@ -43,7 +52,7 @@ curl -X POST "$URL/api/v1/days/bulk" \
 
 ## CSV contract (bulk upload)
 
-Two columns: `date,status` — ISO date, one of the four slugs, one row per day. Template served at `GET /bulk/template.csv` (`text/csv`, attachment). Upload via multipart POST `/bulk/csv` (HTML UI); server validates every row first, then applies valid rows in one transaction and reports per-row errors.
+Two columns: `date,status` — ISO date, one of the four slugs, one row per day. Template served at `GET /bulk/template.csv` (`text/csv`, attachment). The template contains **no comment lines** — only the header and one example row — so a downloaded, filled-in file always round-trips. Upload via multipart POST `/bulk/csv` (HTML UI); the server validates every row first, reports per-row errors, and applies only when ALL rows are valid.
 
 ## Schema (SQLite)
 
