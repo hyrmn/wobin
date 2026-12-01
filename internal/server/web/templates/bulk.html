@@ -18,7 +18,6 @@
       <p class="error-banner" data-bulk-error role="alert" hidden></p>
       <template x-for="(row, i) in rows" :key="i">
         <div class="range-row">
-          <h3 class="field-label" x-text="'Row ' + (i + 1)"></h3>
           <div class="field">
             <label class="field-label" :for="'from-' + i">Start</label>
             <input class="field-input" type="date" :id="'from-' + i" :name="'from-' + i" x-model="row.from">
