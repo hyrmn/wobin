@@ -35,3 +35,11 @@ make build           # linux/amd64 static binary at bin/wobin-server
 - `docs/design.md` — design system and template contract
 - `docs/deploy.md` — Hostinger deployment
 - `docs/followup.md` — choices made during execution without waiting for review
+
+## License
+
+This project is licensed under the **Unlicense** — a public domain dedication.
+
+See [LICENSE.md](LICENSE.md) for the full text, or visit <https://unlicense.org> for details.
+
+In short: do whatever you want with this code. No attribution required. No warranty provided.
