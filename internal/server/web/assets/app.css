@@ -172,30 +172,22 @@
     color: var(--color-ink);
   }
 
-  /* 2x2 mark: the four statuses, the product in one glyph. */
+  /* Pie mark: the four statuses as quarters of a circle, matching the
+     positions of the old 2x2 grid (home TL, office TR, vacation BL, sick BR).
+     conic-gradient starts at 12 o'clock and sweeps clockwise. */
   .mark {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(2, 1fr);
-    gap: 1.5px;
+    display: block;
     inline-size: 20px;
     block-size: 20px;
-    padding: 1.5px;
-    background: #fff;
-    border: 1px solid var(--color-ink);
-    border-radius: 5px;
-    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+    border-radius: 50%;
+    background: conic-gradient(
+      var(--color-status-office) 0 25%,
+      var(--color-status-sick) 0 50%,
+      var(--color-status-vacation) 0 75%,
+      var(--color-status-home) 0 100%
+    );
   }
-
-  .mark-cell {
-    display: block;
-    border-radius: 1px;
-  }
-
-  .mark-cell--home { background: var(--color-status-home); }
-  .mark-cell--office { background: var(--color-status-office); }
-  .mark-cell--vacation { background: var(--color-status-vacation); }
-  .mark-cell--sick { background: var(--color-status-sick); }
 
   .nav-link {
     display: inline-flex;

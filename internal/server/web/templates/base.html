@@ -6,6 +6,9 @@
 <meta name="csrf-token" content="{{csrfToken .Request}}">
 <meta name="color-scheme" content="light">
 <title>{{block "title" .}}Wo Bin{{end}}</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="/assets/manifest.json">
 <link rel="stylesheet" href="/assets/app.min.css">
 <script src="/assets/vendor/htmx.min.js" defer></script>
 <script src="/assets/vendor/alpine.min.js" defer></script>
@@ -46,8 +49,8 @@
 </body>
 </html>{{end}}
 
-{{/* Brand mark: the four statuses in a 2x2 grid. */}}
-{{define "brand-mark"}}<span class="mark" aria-hidden="true"><span class="mark-cell mark-cell--home"></span><span class="mark-cell mark-cell--office"></span><span class="mark-cell mark-cell--vacation"></span><span class="mark-cell mark-cell--sick"></span></span>{{end}}
+{{/* Brand mark: the four statuses as quarters of a circle. */}}
+{{define "brand-mark"}}<span class="mark" aria-hidden="true"></span>{{end}}
 
 {{/* Main navigation links. The current page is marked with aria-current. */}}
 {{define "app-nav-links"}}
