@@ -11,7 +11,7 @@ Decisions made during execution without waiting for human input, plus open items
 - **`WOBIN_DEV_AUTH_BYPASS=true`** logs every request in as a fake user (`dev@wobin.local`) so UI/QA work proceeds before auth lands. Must never be set in production; the security-auditor will double-check it can't leak.
 - **SQLite connection pool capped at 1** (`SetMaxOpenConns(1)`) with WAL + 5s busy_timeout to avoid "database is locked".
 - **Fonts self-hosted via `@fontsource/poppins` + `@fontsource/plus-jakarta-sans`** (OFL). Fider's brand font (Unigeo 32) is licensed and intentionally not copied.
-- **Playwright browsers are not installed yet**: run `npx playwright install chromium` before `make test-e2e`.
+- **e2e prerequisite**: the suite drives the `agent-browser` CLI — install it once with `npm install -g agent-browser` plus `agent-browser install` (downloads Chrome for Testing to `~/.agent-browser`).
 - **.NET: SDK 11.0.100 installed, project targets `net10.0` (LTS).** SDK 11 builds net10.0 via NuGet reference packs — needs network on first restore. If that breaks at work, either target `net11.0` or install SDK 10; CLI code is unaffected.
 - **e2e webServer uses `127.0.0.1:8080`** with a `/tmp/wobin-e2e.db` database and the dev auth bypass; `make test-e2e` builds assets first.
 - **Go module path is `wobin`** (no domain prefix): private, local-only module.
@@ -95,7 +95,7 @@ The architect persona reviewed the plan + docs before heavy implementation. Disp
 
 ## Wave 3 (qa)
 
-- **e2e suite: 28 specs, 0 failures** across 20+ full runs, both projects (mobile 390×844, desktop 1280×800), `workers: 1`, two webServers sharing `/tmp/wobin-e2e.db` (8080 dev-auth-bypass + `WOBIN_REGISTRATION=true`; 8081 real sessions). Run via `make test-e2e` (config passed explicitly with `-c tests/e2e/playwright.config.ts` — bare `npx playwright test` ignores configs outside the repo root; fixed in the Makefile).
+- **e2e suite: 28 test runs, 0 failures** across 20+ full runs, both viewports (mobile 390×844, desktop 1280×800), serial (all specs share `/tmp/wobin-e2e.db`, writes must not interleave; 8080 dev-auth-bypass + `WOBIN_REGISTRATION=true`, 8081 real sessions). Run via `make test-e2e`.
 - **Spec inventory**: smoke (unchanged), auth (register/validation/duplicate-email/wrong-password/login/logout/unauth-redirect/viewport chrome), calendar (set→overwrite→clear, toggle-deselect, month nav, persistence, legend counts), bulk (rows add/remove, incomplete-row guard with zero-POST proof, range apply, CSV upload), settings (dialog reveal, copy button `data-copied` + `rgb(21,128,61)` + clipboard `wob_…`, close wipes secret, two-step revoke), report (12 month rows, March counts, client-summed totals, year nav, CSV body).
 - **Full regression green**: `go vet`, `go test ./...`, `dotnet test` 6/6, `make assets`.
 - **Flake fixed at app level** (settings list-refresh race): the token list was refreshed via `htmx.ajax` immediately after create, which could swap `#token-list` mid-revoke and reset the two-step confirm state; refresh now happens on dialog close (build agent applied; spec hardened to await the swap before interacting).
@@ -137,23 +137,24 @@ Verified clean by the audit: parameterized SQL everywhere, template auto-escapin
 
 ## Wave 3 (qa)
 
-Independent end-to-end verification of the frontend through the real UI (Playwright, Chromium). All green at time of writing: 28/28 e2e, `go vet ./...`, `go test ./...`, `dotnet test` 6/6, `make assets`.
+Independent end-to-end verification of the frontend through the real UI (agent-browser, Chrome for Testing). All green at time of writing: 28/28 e2e, `go vet ./...`, `go test ./...`, `dotnet test` 6/6, `make assets`.
 
 ### Spec inventory (tests/e2e/)
 
-- `playwright.config.ts` — `workers: 1` (all specs share `/tmp/wobin-e2e.db`, writes must not interleave), `trace: retain-on-failure`, two projects (mobile 390×844, desktop 1280×800), and **two webServers**: 8080 with `WOBIN_DEV_AUTH_BYPASS=true` + `WOBIN_REGISTRATION=true`, and 8081 **without** the bypass so auth runs against real sessions and the `requireUser` redirect. Both share the same SQLite file (WAL + busy_timeout makes this safe).
-- `smoke.spec.ts` (pre-existing, untouched) — login page heading, month grid renders.
-- `auth.spec.ts` (port 8081, both viewports) — unauth `/` → redirect `/login`; empty submit blocked client-side (`validationMessage`); register success → `/` with Log out; duplicate email → "That email is already registered."; wrong password → inline error, no redirect; correct login → `/`; logout destroys the session (`/` redirects to `/login` again); authenticated chrome adapts to viewport (`nav.mobile-nav` vs `.app-header nav`).
-- `calendar.spec.ts` (both viewports) — set day → status button → `data-status` + `day--office` class + legend count updates; overwrite with second status (selection survives the htmx swap); clear reverts; tap-tap deselects (re-asserts "no day picked" and disabled buttons); prev/next month nav (June↔July 2026, first `data-date` is the 1st); status persists across reload; each test leaves the month clean.
-- `bulk.spec.ts` (both viewports) — add/remove range rows; incomplete-row guard: 3 rows with an empty middle → `[data-bulk-error]` shows "Row 2 is empty. Fill it in or remove it before the row below." and **zero POSTs** (request listener count, no result card); removing the empty row unblocks → "Done", "Applied 5 day(s)" (Mon 2–Fri 6 Nov 2026, weekends skipped); CSV upload via `setInputFiles` buffer → "Done", "Applied 2 day(s)".
-- `settings.spec.ts` (both viewports) — create → `<dialog>` visible with `wob_…` secret; Copy → `data-copied` attribute, background turns office green `rgb(21, 128, 61)`, "Copied" bubble, clipboard contains the exact token (context permissions `clipboard-read`/`clipboard-write`); "Done, I saved it" closes and wipes the reveal; row appears; two-step revoke: Revoke → Keep cancels, Revoke → "Yes, revoke" removes the row.
-- `report.spec.ts` (both viewports) — seeds Mon 3–Wed 5 Mar 2025 (3 office days) through the real /bulk UI; `/report?year=2025` renders 12 month rows, March = `0,3,0,0`, footer totals = client-side sum of rows (asserted both by sum and absolute); year nav ±1; `Download CSV` link href correct; `page.request.get('/report.csv?year=2025')` → 200, `text/csv`, body has header + `March,0,3,0,0` + `Total,0,3,0,0`.
+- `run.mjs` — the runner: builds `wobin-server`, starts **two instances** (8080 with `WOBIN_DEV_AUTH_BYPASS=true` + `WOBIN_REGISTRATION=true`, 8081 **without** the bypass so auth runs against real sessions and the `requireUser` redirect; both share the same SQLite file — WAL + busy_timeout makes this safe), then drives every spec twice, serially (mobile 390×844, desktop 1280×800). Cookies are cleared before each test; failures save a screenshot and the server logs to `test-results/`.
+- `helpers.mjs` — one CLI call per action; waiting assertions poll in the page via `wait --fn` (the retrying-expect equivalent).
+- `specs/smoke.mjs` — login page heading, month grid renders.
+- `specs/auth.mjs` (port 8081, both viewports) — unauth `/` → redirect `/login`; empty submit blocked client-side (`validationMessage`); register success → `/` with Log out; duplicate email → "That email is already registered."; wrong password → inline error, no redirect; correct login → `/`; logout destroys the session (`/` redirects to `/login` again); authenticated chrome adapts to viewport (`nav.mobile-nav` vs `.app-header nav`).
+- `specs/calendar.mjs` (both viewports) — set day → status button → `data-status` + `day--office` class + legend count updates; overwrite with second status (selection survives the htmx swap); clear reverts; tap-tap deselects (re-asserts "no day picked" and disabled buttons); prev/next month nav (June↔July 2026, first `data-date` is the 1st); status persists across reload; each test leaves the month clean.
+- `specs/bulk.mjs` (both viewports) — add/remove range rows; incomplete-row guard: 3 rows with an empty middle → `[data-bulk-error]` shows "Row 2 is empty. Fill it in or remove it before the row below." and **zero POSTs** (`network requests --filter` count, no result card); removing the empty row unblocks → "Done", "Applied 5 day(s)" (Mon 2–Fri 6 Nov 2026, weekends skipped); CSV upload via a temp file → "Done", "Applied 2 day(s)".
+- `specs/settings.mjs` (both viewports) — create → `<dialog>` visible with `wob_…` secret; Copy → `data-copied` attribute, background turns office green `rgb(21, 128, 61)`, "Copied" bubble, the exact token reaches `navigator.clipboard.writeText` (a launch-time init script records it on `window.__e2eClipboard` — headless Chrome cannot grant clipboard permissions from the CLI); "Done, I saved it" closes and wipes the reveal; row appears; two-step revoke: Revoke → Keep cancels, Revoke → "Yes, revoke" removes the row.
+- `specs/report.mjs` (both viewports) — seeds Mon 3–Wed 5 Mar 2025 (3 office days) through the real /bulk UI; `/report?year=2025` renders 12 month rows, March = `0,3,0,0`, footer totals = client-side sum of rows (asserted both by sum and absolute); year nav ±1; `Download CSV` link href correct; a fetch from the page (shares session cookies) → 200, `text/csv`, body has header + `March,0,3,0,0` + `Total,0,3,0,0`.
 
 Specs deliberately write to disjoint dates (calendar 2026-06, bulk 2026-11, report 2025-03) so runs are repeatable on the shared DB, including across viewports.
 
 ### Runner note
 
-`make test-e2e` must keep passing `-c tests/e2e/playwright.config.ts`: Playwright only auto-discovers configs at the repo root, and this config lives in `tests/e2e/` (bar `npx playwright test` fails every test with "Cannot navigate to invalid URL"). Fixed in the Makefile this wave.
+The suite runs via `make test-e2e` → `node tests/e2e/run.mjs`: the runner builds the server binary, spawns both instances (reusing any that are already listening), launches the shared `wobin-e2e` agent-browser session with the clipboard-recording init script, and runs every spec at both viewports serially. Requires the `agent-browser` CLI on PATH.
 
 ### Flaky / fixed during verification
 
@@ -170,3 +171,13 @@ Specs deliberately write to disjoint dates (calendar 2026-06, bulk 2026-11, repo
 4. **Low — failed e2e runs leave residue in `/tmp/wobin-e2e.db`** (a created-but-unrevoked token row, registered auth users on 8081). Specs are written to be leftover-tolerant (unique emails, name-filtered token rows, date-scoped months), but a periodic `rm /tmp/wobin-e2e.db*` keeps runs pristine.
 
 Verification method note: day-tap/Alpine behaviour was additionally reproduced manually in a live browser (clicks work on fresh and swapped grids) before blaming the app; the two real app findings above are backed by traces/network logs, not guesswork.
+
+## Wave 4 (tooling)
+
+- **Migrated the e2e suite from the old browser-test framework to agent-browser** (dependency, config, specs and all tooling references removed). 1:1 port: the same 14 cases × 2 viewports = 28 runs, the same two-server topology, the same per-spec date ownership. Waiting assertions poll inside the page via `agent-browser wait --fn` (one CLI round-trip each, the retrying-expect equivalent); reads use `get text/attr/count/styles` and `eval`; the bulk zero-POST proof uses `network requests --filter`.
+- **Headless Chrome cannot grant clipboard permissions from the CLI**, so `tests/e2e/clipboard-shim.js` (registered at launch) records `navigator.clipboard.writeText` on `window.__e2eClipboard` and serves it back from `readText`; the settings spec asserts the exact token reaches the clipboard API.
+- **Buttons under the fixed mobile nav** (Remove row) are activated by `focus` + `press Enter` — a real keyboard path — because the CLI rejects pointer clicks on covered elements.
+- **The CLI's click returns before a form POST commits**, so any step after a navigation-triggering click waits on the URL first (`expectURL`), matching the old framework's click-awaits-navigation semantics.
+- **The CLI exits nonzero on some responses that carry warnings even when the call succeeded**, so JSON helpers trust the response's `success` flag, never the exit code.
+- XPath selectors need the `xpath=` prefix for `click`/`get count`, and `wait --state visible` has no XPath engine — `expectVisible` polls via `document.evaluate` for those.
+- 28/28 green on consecutive runs against the same `/tmp/wobin-e2e.db`.

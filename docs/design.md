@@ -53,10 +53,10 @@ Each page template defines `content`; `base.html` provides the `layout` shell. E
 | `report.html` | `{Year int; Months []MonthRow}` (Wave 2) | — |
 
 - `DayCell{Date, Status, ShortStatus, AriaLabel string; DayNum int; Weekend, Today, Outside bool}` — `Date` is `""` for padding cells; `ShortStatus` is the compact cell label (HOME/OFF/VAC/SICK); `AriaLabel` is human-readable ("Sunday 30 November, Home").
-- **Test contract:** every real day cell must render `data-date="YYYY-MM-DD"` and `data-status="home|office|vacation|sick|"` (empty when unset). Integration tests and Playwright assert on these attributes, never on colors.
+- **Test contract:** every real day cell must render `data-date="YYYY-MM-DD"` and `data-status="home|office|vacation|sick|"` (empty when unset). Integration tests and the e2e suite assert on these attributes, never on colors.
 - All HTMX requests inherit `hx-headers` with `X-CSRF-Token` from `base.html`; regular form POSTs include the hidden `gorilla.csrf.Token` field.
 
 ## Verification
 
-- Frontend work is verified with Playwright screenshots at 390px and 1280px widths (mobile-first + desktop), including focus states, the sticky state bar, and dialogs.
-- Fider.io itself is the visual reference; capture it with Playwright when in doubt about spacing/rounding/button feel.
+- Frontend work is verified with agent-browser screenshots at 390px and 1280px widths (mobile-first + desktop), including focus states, the sticky state bar, and dialogs.
+- Fider.io itself is the visual reference; capture it with agent-browser when in doubt about spacing/rounding/button feel.

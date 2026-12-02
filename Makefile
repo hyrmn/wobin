@@ -26,7 +26,7 @@ test: vet
 	@if command -v dotnet >/dev/null 2>&1; then (cd clients/dotnet && dotnet test); else echo "dotnet not installed - skipping C# tests"; fi
 
 test-e2e: assets
-	npx playwright test -c tests/e2e/playwright.config.ts
+	node tests/e2e/run.mjs
 
 dev: assets
 	@echo "Serving on http://localhost:8080 (dev auth bypass ON; Ctrl-C to stop)"

@@ -24,7 +24,7 @@ make css-watch       # in a second terminal, rebuild CSS on change
 
 ```sh
 make test            # go vet + Go tests (+ C# tests if dotnet SDK present)
-make test-e2e        # build assets, then Playwright suite (npx playwright install first)
+make test-e2e        # build assets, then the e2e suite (needs the agent-browser CLI: npm i -g agent-browser && agent-browser install)
 make build           # linux/amd64 static binary at bin/wobin-server
 ```
 

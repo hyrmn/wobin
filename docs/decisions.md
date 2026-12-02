@@ -17,7 +17,7 @@ Every technology choice for Wo Bin, with the alternative rejected and the trigge
 - **D-13 CSV: two columns `date,status`, ISO dates, one row per day.** Template served at `GET /bulk/template.csv`. Upload is multipart; validate ALL rows, then apply in one transaction; report per-row errors. 10,000-row cap. Alt (ranges in CSV) rejected: harder to fill in Excel; ranges are covered by the bulk screen + API.
 - **D-14 C# CLI: .NET 10 (LTS), `Spectre.Console` + `Spectre.Console.Cli`, `System.Text.Json`, `DateOnly`.** Config: JSON in the OS user-config dir + `WOBIN_URL`/`WOBIN_TOKEN` env overrides. Runs via `dotnet run` at work. Commands mirror the Go CLI.
 - **D-15 Go CLI: `spf13/cobra`.** Shares `internal/client` with server integration tests. Config JSON at `os.UserConfigDir()/wobin/config.json` + env overrides. Stdlib `text/tabwriter` + minimal ANSI for month output. Pure Go, cross-platform.
-- **D-16 Tests: integration-first.** Go: `httptest` against real handlers with real SQLite (temp file DB); suites `auth_test.go`, `web_test.go`, `api_test.go`, `bulk_test.go`, `client_test.go` — extend these, don't add files, for fixes and features. C#: xUnit with a fake `DelegatingHandler` asserting request shape + response parsing. UI: Playwright.
+- **D-16 Tests: integration-first.** Go: `httptest` against real handlers with real SQLite (temp file DB); suites `auth_test.go`, `web_test.go`, `api_test.go`, `bulk_test.go`, `client_test.go` — extend these, don't add files, for fixes and features. C#: xUnit with a fake `DelegatingHandler` asserting request shape + response parsing. UI: agent-browser e2e (`tests/e2e/run.mjs` drives the agent-browser CLI).
 - **D-17 Dates: naive ISO `YYYY-MM-DD` TEXT in SQLite (sortable, no timezone bugs).** "Today" logic uses the server's local timezone (Europe/Berlin in production). No per-user timezones in v1.
 - **D-18 Deployment: Docker multi-stage (node → golang → distroless) + docker-compose with Caddy for TLS** (Hostinger VPS supports Docker). Alternative documented: bare binary + systemd + Caddy. SQLite file on a volume; nightly copy is the backup story.
 - **D-19 Registration gate: env `WOBIN_REGISTRATION=closed` to shut the door after onboarding.** Password reset: `wobin-server reset-password --email x` run on the box (no email infra in v1).
@@ -36,5 +36,5 @@ wobin/
 ├── clients/dotnet/             # C# CLI (Wobin.Cli + tests)
 ├── site/                       # marketing site placeholder (v1: not built)
 ├── docs/                       # decisions, api, design, deploy, followup
-└── tests/e2e/                  # Playwright specs
+└── tests/e2e/                  # agent-browser e2e runner + specs
 ```
