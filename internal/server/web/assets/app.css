@@ -483,6 +483,15 @@
     line-height: 1.2;
   }
 
+  /* The "Jump to today" link is a small text link, so its tap target is
+     padded up to 44px. The negative margin keeps the month header exactly
+     where it was - only the hit area grows. */
+  .month-jump {
+    display: inline-block;
+    padding-block: 14px;
+    margin-block: -14px;
+  }
+
   .day-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -670,6 +679,13 @@
     gap: 0.4rem;
   }
 
+  /* The four status buttons are the only grid children that should fill
+     their column; the Clear button lives in .state-head and stays as
+     wide as its label. */
+  .state-buttons .state-btn {
+    width: 100%;
+  }
+
   .state-btn {
     display: inline-flex;
     align-items: center;
@@ -729,7 +745,6 @@
     text-transform: none;
     letter-spacing: 0;
     font-weight: 500;
-    min-block-size: 32px;
     padding-inline: 0.7rem;
   }
 
@@ -881,6 +896,9 @@
     background: #fff;
     color: var(--color-ink);
     padding: 1.25rem;
+    /* Tailwind's preflight resets margins, which kills the UA's
+       "margin: auto" centering of modal dialogs. */
+    margin: auto;
     max-inline-size: min(30rem, calc(100vw - 2rem));
     box-shadow: 6px 6px 0 0 color-mix(in srgb, var(--color-ink) 25%, transparent);
   }
@@ -949,7 +967,7 @@
   display: none !important;
 }
 
-:where(a, button, input, select, textarea, summary):focus-visible {
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }

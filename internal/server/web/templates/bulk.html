@@ -2,7 +2,7 @@
 
 {{define "content"}}
 {{template "app-header" .}}
-<main id="main" class="wrap pb-24 md:pb-10" x-data="bulk()">
+<main id="main" class="wrap pb-40 md:pb-10" x-data="bulk()">
 
   <header class="mt-4 mb-3 md:mt-6">
     <h1 class="page-title">Bulk edit</h1>
@@ -37,7 +37,7 @@
             </select>
           </div>
           <div class="range-foot">
-            <label class="flex items-center gap-2 text-xs">
+            <label class="flex min-h-11 items-center gap-2 text-xs">
               <input type="checkbox" :name="'weekends-' + i" value="1" x-model="row.weekends">
               Include weekends
             </label>
@@ -80,12 +80,26 @@ function bulk() {
 
     add() {
       this.rows.push({ from: '', to: '', status: '', weekends: false });
+      /* A new row is appended below the fold on small screens, so bring it
+         into view instead of leaving the user wondering where it went. */
+      this.$nextTick(function () {
+        var rows = document.querySelectorAll('.range-row');
+        var last = rows[rows.length - 1];
+        if (last) last.scrollIntoView({ behavior: bulkScrollBehavior(), block: 'nearest' });
+      });
     },
 
     remove(index) {
       this.rows.splice(index, 1);
     }
   };
+}
+
+/* Smooth scrolling unless the visitor asked for reduced motion. */
+function bulkScrollBehavior() {
+  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? 'auto'
+    : 'smooth';
 }
 
 /* The server stops reading rows at the first empty one, so a gap would
@@ -109,6 +123,14 @@ function bulkRowError(rows) {
   }
   return '';
 }
+
+document.addEventListener('htmx:afterSwap', function (event) {
+  var target = event.detail && event.detail.target;
+  if (!target || target.id !== 'bulk-result') return;
+  /* The result card is rendered below the fold; scroll it into view so the
+     outcome of the submit is not missed. */
+  target.scrollIntoView({ behavior: bulkScrollBehavior(), block: 'nearest' });
+});
 
 document.addEventListener('htmx:configRequest', function (event) {
   var form = event.target;

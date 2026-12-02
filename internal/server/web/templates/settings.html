@@ -97,7 +97,7 @@ document.addEventListener('htmx:afterSwap', function (event) {
   <div class="token-row" x-data="{ confirming: false }">
     <div>
       <p class="token-name">{{.Name}}</p>
-      <p class="token-meta">Created {{.CreatedAt}} &middot; Last used {{if .LastUsedAt}}{{.LastUsedAt}}{{else}}never{{end}}</p>
+      <p class="token-meta">Created {{.CreatedAt.Format "2 Jan 2006"}} &middot; Last used {{if .LastUsedAt}}{{.LastUsedAt.Format "2 Jan 2006"}}{{else}}never{{end}}</p>
     </div>
     <form hx-post="/settings/tokens/revoke" hx-target="#token-list" hx-swap="outerHTML">
       <input type="hidden" name="id" value="{{.ID}}">

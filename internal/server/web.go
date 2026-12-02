@@ -356,21 +356,35 @@ func (s *Server) postBulkCSV(w http.ResponseWriter, r *http.Request) {
 type TokenView struct {
 	ID         int64
 	Name       string
-	CreatedAt  string
-	LastUsedAt *string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
 }
 
 func tokenViews(tokens []*store.Token) []TokenView {
 	views := make([]TokenView, 0, len(tokens))
 	for _, t := range tokens {
-		views = append(views, TokenView{
-			ID:         t.ID,
-			Name:       t.Name,
-			CreatedAt:  t.CreatedAt,
-			LastUsedAt: t.LastUsedAt,
-		})
+		view := TokenView{
+			ID:        t.ID,
+			Name:      t.Name,
+			CreatedAt: parseTimestamp(t.CreatedAt),
+		}
+		if t.LastUsedAt != nil {
+			lastUsed := parseTimestamp(*t.LastUsedAt)
+			view.LastUsedAt = &lastUsed
+		}
+		views = append(views, view)
 	}
 	return views
+}
+
+// parseTimestamp reads an RFC3339 timestamp written by the store. Values
+// that do not parse become the zero time instead of breaking the page.
+func parseTimestamp(value string) time.Time {
+	parsed, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return time.Time{}
+	}
+	return parsed
 }
 
 func (s *Server) pageSettings(w http.ResponseWriter, r *http.Request) {

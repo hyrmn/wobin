@@ -94,7 +94,7 @@ const fallbackTokenList = `
   <li class="flex items-center justify-between border border-ink/10 rounded-lg px-3 py-2 text-sm">
     <span>
       {{.Name}}
-      <span class="text-xs text-grey">created {{.CreatedAt}}{{if .LastUsedAt}}, last used {{.LastUsedAt}}{{end}}</span>
+      <span class="text-xs text-grey">created {{.CreatedAt.Format "2 Jan 2006"}}{{if .LastUsedAt}}, last used {{.LastUsedAt.Format "2 Jan 2006"}}{{end}}</span>
     </span>
     <form hx-post="/settings/tokens/revoke" hx-target="#token-list">
       <input type="hidden" name="id" value="{{.ID}}">
