@@ -3,6 +3,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"fmt"
@@ -54,9 +55,16 @@ func New(cfg Config) (*Server, error) {
 		}
 		slog.Warn("DEV AUTH BYPASS ENABLED — every request is authenticated as a fake user; never run this in production")
 		// The bypass fabricates user ID 1; make sure the row exists so day
-		// writes don't violate the days.user_id foreign key.
+		// writes don't violate the days.user_id foreign key. If ID 1 is
+		// already a REAL account, refuse to start — otherwise every bypass
+		// request would operate as that user.
 		if err := st.EnsureDevUser(context.Background()); err != nil {
 			return nil, fmt.Errorf("ensure dev user: %w", err)
+		}
+		if u, err := st.UserByID(context.Background(), 1); err != nil {
+			return nil, fmt.Errorf("dev user check: %w", err)
+		} else if u != nil && u.Email != "dev@wobin.local" {
+			return nil, fmt.Errorf("refusing to start: WOBIN_DEV_AUTH_BYPASS would impersonate the real user ID 1 (%s)", u.Email)
 		}
 	}
 	if cfg.Location == nil {
@@ -66,6 +74,7 @@ func New(cfg Config) (*Server, error) {
 	session := scs.New()
 	session.Store = sqlite3store.New(st.DB())
 	session.Lifetime = cfg.SessionLifetime
+	session.HashTokenInStore = true // store a hash of the token, not the token itself
 	session.Cookie.Name = "wobin_session"
 	session.Cookie.Path = "/" // without an explicit path some clients drop it
 	session.Cookie.HttpOnly = true
@@ -127,7 +136,8 @@ func (s *Server) Handler() http.Handler {
 	pages.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ok"))
 	})
-	pages.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(s.assets)))
+	pages.Handle("GET /assets/", http.StripPrefix("/assets/",
+		http.FileServerFS(noIndexFS{s.assets})))
 
 	// Unauthenticated pages.
 	pages.HandleFunc("GET /login", s.pageLogin)
@@ -159,7 +169,68 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("POST /api/v1/days/bulk", s.requirePAT(s.apiBulk))
 
 	root := http.NewServeMux()
-	root.Handle("/api/", s.recoverMiddleware(s.logMiddleware(s.session.LoadAndSave(api))))
-	root.Handle("/", s.recoverMiddleware(s.logMiddleware(s.session.LoadAndSave(s.plaintextHTTP(s.csrf(pages))))))
+	// logMiddleware wraps recoverMiddleware so a recovered panic still emits
+	// its request line (an outer recover would unwind past the logger).
+	root.Handle("/api/", s.logMiddleware(s.recoverMiddleware(s.session.LoadAndSave(s.jsonErrors(api)))))
+	root.Handle("/", s.logMiddleware(s.recoverMiddleware(s.session.LoadAndSave(s.plaintextHTTP(s.csrf(pages))))))
 	return root
+}
+
+// jsonErrors converts the API mux's plain-text 404/405 responses (Go's
+// ServeMux defaults) into the JSON error envelope every /api/v1 response
+// must use (docs/api.md). API payloads are small and capped, so buffering
+// the response is cheap.
+func (s *Server) jsonErrors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var buf bytes.Buffer
+		rec := &statusRecorder{header: make(http.Header), body: &buf}
+		next.ServeHTTP(rec, r)
+		if rec.code == http.StatusNotFound || rec.code == http.StatusMethodNotAllowed {
+			writeAPIError(w, rec.code, "not_found", "unknown route or method")
+			return
+		}
+		for k, vv := range rec.header {
+			for _, v := range vv {
+				w.Header().Add(k, v)
+			}
+		}
+		w.WriteHeader(rec.code)
+		_, _ = buf.WriteTo(w)
+	})
+}
+
+// statusRecorder buffers a response so a wrapper can rewrite it.
+type statusRecorder struct {
+	header http.Header
+	body   *bytes.Buffer
+	code   int
+}
+
+func (r *statusRecorder) Header() http.Header { return r.header }
+func (r *statusRecorder) Write(b []byte) (int, error) {
+	if r.code == 0 {
+		r.code = http.StatusOK
+	}
+	return r.body.Write(b)
+}
+func (r *statusRecorder) WriteHeader(code int) {
+	if r.code == 0 {
+		r.code = code
+	}
+}
+
+// noIndexFS hides directory listings: requesting a directory path (no file)
+// 404s instead of listing the embedded assets.
+type noIndexFS struct{ fs fs.FS }
+
+func (n noIndexFS) Open(name string) (fs.File, error) {
+	f, err := n.fs.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	if fi, err := f.Stat(); err == nil && fi.IsDir() {
+		f.Close()
+		return nil, fs.ErrNotExist
+	}
+	return f, nil
 }

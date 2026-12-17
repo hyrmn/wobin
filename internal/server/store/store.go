@@ -21,7 +21,11 @@ type Store struct {
 // Open opens (creating if needed) the SQLite database at path, applies
 // pragmas, and runs any pending migrations.
 func Open(path string) (*Store, error) {
-	db, err := sql.Open("sqlite", path)
+	// _pragma parameters apply on EVERY connection the pool opens; the
+	// Exec below alone would silently revert them if a connection were ever
+	// replaced.
+	dsn := path + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite: %w", err)
 	}

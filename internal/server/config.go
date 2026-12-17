@@ -15,6 +15,7 @@ type Config struct {
 	RegistrationOpen bool           // allow new signups (default CLOSED)
 	CookieSecure     bool           // mark session/CSRF cookies Secure (default true)
 	DevAuthBypass    bool           // development only: every request is a fake user
+	TrustProxy       bool           // trust X-Forwarded-For for the login throttle IP (only behind a trusted proxy like Caddy)
 	SessionLifetime  time.Duration  // session cookie lifetime (default 720h)
 	Location         *time.Location // wall-clock zone for date/today/month math
 }
@@ -30,6 +31,7 @@ func ConfigFromEnv() Config {
 		RegistrationOpen: envBool("WOBIN_REGISTRATION", false),
 		CookieSecure:     envBool("WOBIN_COOKIE_SECURE", true),
 		DevAuthBypass:    envBool("WOBIN_DEV_AUTH_BYPASS", false),
+		TrustProxy:       envBool("WOBIN_TRUST_PROXY", false),
 		SessionLifetime:  720 * time.Hour,
 		Location:         loadLocation(envOr("WOBIN_TZ", "Europe/Berlin")),
 	}

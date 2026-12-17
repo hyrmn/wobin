@@ -44,6 +44,9 @@ document.addEventListener('htmx:afterSwap', function (event) {
      swapping #token-list mid-revoke resets the two-step confirm state. */
   dialog.addEventListener('close', function () {
     target.innerHTML = '';
+    /* Clear the name field so the next create starts fresh. */
+    var nameInput = document.getElementById('token-name');
+    if (nameInput) nameInput.value = '';
     if (window.htmx) {
       htmx.ajax('GET', '/settings', { target: '#token-list', select: '#token-list', swap: 'outerHTML' });
     }

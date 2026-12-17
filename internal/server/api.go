@@ -72,7 +72,11 @@ func (s *Server) requirePAT(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		u, err := s.store.UserByID(r.Context(), t.UserID)
-		if err != nil || u == nil {
+		if err != nil {
+			writeAPIError(w, http.StatusInternalServerError, "internal", "user lookup failed")
+			return
+		}
+		if u == nil {
 			writeAPIError(w, http.StatusUnauthorized, "auth", "invalid token")
 			return
 		}

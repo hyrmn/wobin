@@ -181,3 +181,34 @@ Verification method note: day-tap/Alpine behaviour was additionally reproduced m
 - **The CLI exits nonzero on some responses that carry warnings even when the call succeeded**, so JSON helpers trust the response's `success` flag, never the exit code.
 - XPath selectors need the `xpath=` prefix for `click`/`get count`, and `wait --state visible` has no XPath engine — `expectVisible` polls via `document.evaluate` for those.
 - 28/28 green on consecutive runs against the same `/tmp/wobin-e2e.db`.
+
+## Audit wave (2026-12-17, end-to-end website audit)
+
+### User verification (browser + curl, evidence in test-results/qa-web/)
+- Register → API key (one-time reveal, copy feedback) → weekday logging (Mon 14–Fri 18 Dec 2026 via UI, incl. overwrite) → reload persistence → logout/login: ALL PASS.
+- API contract verified with the minted PAT: /api/v1/me, PUT/GET/DELETE days, bulk, 401 on bad token, cross-user isolation (no IDOR).
+
+### Fixed during the audit
+- **e2e settings race**: two-step revoke clicked "Yes, revoke" before Alpine's batched x-show flush (~100 ms) revealed it — deterministic failure on both viewports. Spec now waits (expectVisible) before the second confirm click. Suite back to 28/28.
+- **CSV parser** (bulk.go): FieldsPerRecord=2 aborted on the first wrong-field-count or single-column "#" row and row numbers drifted. Rewritten line-oriented (bufio.Scanner + per-line csv.Reader): comments/blank lines skipped, bad rows reported without aborting, physical line numbers, maxBulkErrors cap, 1 MiB line cap.
+- **Upload/range DoS**: postBulkCSV now wraps r.Body in http.MaxBytesReader (2 MiB, "file too large" message); /bulk/ranges rejects gapped row numbering and caps at maxBulkRanges.
+- **Passwords > 72 bytes** returned 500 (bcrypt cap); register + reset-password now validate ≤ 72 with a message. Boundary tests at 7/72/73.
+- **Timezone**: month params parsed with time.Parse (UTC midnight) shifted the rendered month back a day in zones west of UTC; now ParseInLocation(cfg.Location). Test with America/New_York.
+- **API error contract**: unknown routes/methods returned plain-text 404/405; a jsonErrors wrapper now emits {"error":{"code":"not_found"}} per docs/api.md.
+- **Login throttle**: X-Forwarded-For only honored with WOBIN_TRUST_PROXY=true (default off; docker-compose sets it behind Caddy). Spoofed-XFF lockout-bypass test added.
+- **Sessions**: scs HashTokenInStore=true (hashed at rest). SQLite pragmas moved into the DSN (_pragma=…) so replaced connections keep them.
+- **Server lifecycle**: ListenAndServe failures exit 1 (systemd/Docker notice); ReadHeader/Read/Write/Idle timeouts set.
+- **Dev bypass**: refuses to start if user ID 1 is a real (non-dev) account.
+- **Login page**: "Create one" link hidden when registration is closed (was a 404 link).
+- **Assets**: directory listings under /assets/ now 404. Panic logging order swapped so recovered panics still emit their request line. Token timestamps render in the configured location.
+- **UX**: token name input clears after the reveal dialog closes.
+
+### Tests added (internal/server/audit_test.go, 17 tests)
+Each kills a mutation that survived the pre-audit suite: dev-bypass token minting 403, revoke user-scoping, session renewal on login, strict-JSON unknown fields + trailing content, per-email throttle keys, spoofed/honored XFF, Monday-first grid, 366/367-day and 10 000/10 001-day boundaries, password 7/72/73, invalid email, 12-month report incl. Dec 31, weekend-inclusive HTML range + gap rejection, TouchToken debounce, POST /days bad input, JSON 404/405 envelope, CSV comments/field-counts/row-numbers/error cap, register-link gating.
+
+### Known residual risks (documented, not fixed)
+- Registration has no rate limit (bcrypt CPU + account enumeration via duplicate-email message). Acceptable while signup is closed; add a per-IP limiter + generic duplicate message before opening public signup.
+- No per-IP aggregate login limit (one IP can spray many emails).
+- No CSP header (inline scripts/Alpine attrs would need nonces or externalization first).
+- Session idle timeout unset (720 h absolute); reset-password does not revoke sessions/PATs.
+- CLI (cmd/wobin) readDaysCSV ignores the template's header row and prompts claim hidden input while echoing — out of website scope, documented deviation.

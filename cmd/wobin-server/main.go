@@ -56,14 +56,20 @@ func serve() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	hs := &http.Server{Addr: cfg.Addr, Handler: srv.Handler()}
-	done := make(chan struct{})
+	hs := &http.Server{
+		Addr:              cfg.Addr,
+		Handler:           srv.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,  // slowloris guard
+		ReadTimeout:       60 * time.Second, // generous: CSV uploads are capped separately
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	// Serve errors travel back to main: a bind failure (port in use, bad
+	// address) must exit nonzero so systemd/Docker notice, not look clean.
+	served := make(chan error, 1)
 	go func() {
 		slog.Info("wobin-server listening", "addr", cfg.Addr, "db", cfg.DBPath)
-		if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			slog.Error("server stopped", "err", err)
-		}
-		close(done)
+		served <- hs.ListenAndServe()
 	}()
 
 	select {
@@ -75,7 +81,11 @@ func serve() {
 			slog.Error("graceful shutdown failed", "err", err)
 			os.Exit(1)
 		}
-	case <-done:
+	case err := <-served:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("server stopped", "err", err)
+			os.Exit(1)
+		}
 	}
 }
 
@@ -135,6 +145,9 @@ func readPasswordTwice() (string, error) {
 	}
 	if len(pw1) < 8 {
 		return "", fmt.Errorf("password must be at least 8 characters")
+	}
+	if len(pw1) > 72 {
+		return "", fmt.Errorf("password must be at most 72 characters")
 	}
 	pw2, err := promptPassword("Repeat password: ")
 	if err != nil {

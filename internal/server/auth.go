@@ -97,17 +97,23 @@ func newLoginThrottle() *loginThrottle {
 	return &loginThrottle{states: map[string]*throttleState{}}
 }
 
-func throttleKey(r *http.Request, email string) string {
+// throttleKey builds the per-IP+email lockout key. X-Forwarded-For is only
+// honored when TrustProxy is on (the server sits behind a proxy that APPENDS
+// the real peer IP, e.g. Caddy); otherwise a client could spoof the header
+// and dodge the lockout entirely by rotating it per attempt.
+func (s *Server) throttleKey(r *http.Request, email string) string {
 	ip := r.RemoteAddr
 	if host, _, err := net.SplitHostPort(ip); err == nil {
 		ip = host // ignore the per-connection source port
 	}
-	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
-		// Only the LAST entry is appended by the trusted proxy (Caddy);
-		// earlier entries are client-controlled and must not be trusted.
-		parts := strings.Split(fwd, ",")
-		if last := strings.TrimSpace(parts[len(parts)-1]); last != "" {
-			ip = last
+	if s.cfg.TrustProxy {
+		if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
+			// Only the LAST entry is appended by the trusted proxy;
+			// earlier entries are client-controlled.
+			parts := strings.Split(fwd, ",")
+			if last := strings.TrimSpace(parts[len(parts)-1]); last != "" {
+				ip = last
+			}
 		}
 	}
 	return ip + "|" + strings.ToLower(strings.TrimSpace(email))
@@ -177,7 +183,7 @@ func (s *Server) postLogin(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.PostFormValue("email"))
 	password := r.PostFormValue("password")
 
-	key := throttleKey(r, email)
+	key := s.throttleKey(r, email)
 	if s.throttle.locked(key) {
 		s.renderLoginError(w, r, "Too many failed attempts. Try again in a few minutes.")
 		return
@@ -206,8 +212,15 @@ func (s *Server) postLogin(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
+// loginData is the login page's template data: Error when a login attempt
+// failed, RegistrationOpen gates the "Create one" link.
+type loginData struct {
+	Error            string
+	RegistrationOpen bool
+}
+
 func (s *Server) renderLoginError(w http.ResponseWriter, r *http.Request, msg string) {
-	s.render(w, r, "login", struct{ Error string }{msg})
+	s.render(w, r, "login", loginData{Error: msg, RegistrationOpen: s.cfg.RegistrationOpen})
 }
 
 func (s *Server) postRegister(w http.ResponseWriter, r *http.Request) {
@@ -229,6 +242,12 @@ func (s *Server) postRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(password) < 8 {
 		s.renderRegisterError(w, r, "Password must be at least 8 characters.")
+		return
+	}
+	if len(password) > 72 {
+		// bcrypt rejects passwords over 72 bytes with an error that would
+		// surface as a 500; give the user a validation message instead.
+		s.renderRegisterError(w, r, "Password must be at most 72 characters.")
 		return
 	}
 

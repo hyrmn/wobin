@@ -11,6 +11,7 @@ services:
       WOBIN_BASE_URL: https://wobin.example.com
       WOBIN_COOKIE_SECURE: "true"
       WOBIN_REGISTRATION: "closed" # open during onboarding, then close
+      WOBIN_TRUST_PROXY: "true" # Caddy appends the real client IP; safe ONLY behind the proxy
       WOBIN_TZ: Europe/Berlin
     expose:
       - "8080"

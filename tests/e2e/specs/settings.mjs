@@ -79,8 +79,11 @@ export default {
         t.click(rowButton(name, "Keep"));
         t.expectVisible(rowButton(name, "Revoke"));
 
-        // Revoke -> Yes, revoke removes the row.
+        // Revoke -> Yes, revoke removes the row. Wait for the confirm
+        // buttons to appear before clicking: Alpine's x-show effects flush
+        // batched (~100ms), so a blind click races the reveal.
         t.click(rowButton(name, "Revoke"));
+        t.expectVisible(rowButton(name, "Yes, revoke"));
         t.click(rowButton(name, "Yes, revoke"));
         await t.expectCount(rowXPath(name), 0);
       },

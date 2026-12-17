@@ -29,9 +29,10 @@ The unit runs as an unprivileged `wobin` user with `NoNewPrivileges`/`ProtectSys
 | `WOBIN_ADDR` | `:8080` | listen address |
 | `WOBIN_DB_PATH` | `wobin.db` | SQLite file |
 | `WOBIN_BASE_URL` | — | external base URL (cookies/links) |
-| `WOBIN_REGISTRATION` | `true` | `false`/`closed` disables signup |
+| `WOBIN_REGISTRATION` | `false` (closed) | set `true` to open signup during onboarding, then close it again |
 | `WOBIN_COOKIE_SECURE` | `true` | `Secure` flag on cookies (turn off only for local dev) |
 | `WOBIN_DEV_AUTH_BYPASS` | `false` | dev only — **never set in production** |
+| `WOBIN_TRUST_PROXY` | `false` | trust `X-Forwarded-For` for login-throttle IPs — set `true` ONLY behind Caddy (docker-compose does); a directly exposed server must leave it off or the throttle is bypassable |
 
 ## Operations
 

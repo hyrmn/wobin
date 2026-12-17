@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -136,7 +137,11 @@ func buildMonth(t time.Time, loc *time.Location) MonthView {
 
 func (s *Server) monthFromParam(r *http.Request) time.Time {
 	if v := r.URL.Query().Get("month"); len(v) == 7 {
-		if t, err := time.Parse("2006-01", v); err == nil {
+		// ParseInLocation: a plain time.Parse yields UTC midnight, which
+		// .In(loc) then shifts back a day in zones west of UTC and renders
+		// the WRONG month (e.g. America/New_York: 2026-11-01T00:00Z is
+		// 2026-10-31 locally).
+		if t, err := time.ParseInLocation("2006-01", v, s.cfg.Location); err == nil {
 			return t
 		}
 	}
@@ -156,7 +161,9 @@ func (s *Server) yearFromParam(r *http.Request) int {
 // Page handlers
 
 func (s *Server) pageLogin(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "login", nil)
+	// The template hides the "Create one" link when signup is closed —
+	// linking to /register there would 404.
+	s.render(w, r, "login", loginData{RegistrationOpen: s.cfg.RegistrationOpen})
 }
 
 func (s *Server) pageRegister(w http.ResponseWriter, r *http.Request) {
@@ -219,12 +226,15 @@ func (s *Server) pageCalendar(w http.ResponseWriter, r *http.Request) {
 // monthViewForDate builds a month grid — the one containing date, or the
 // one named by month ("YYYY-MM") when the form carries it — filled from DB.
 func (s *Server) monthViewForDate(ctx context.Context, u *store.User, date, month string) MonthView {
-	t, err := time.Parse("2006-01-02", date)
+	// ParseInLocation keeps date-only values anchored to the configured
+	// zone; time.Parse would yield UTC midnight and .In(loc) can shift the
+	// whole month back a day west of UTC.
+	t, err := time.ParseInLocation("2006-01-02", date, s.cfg.Location)
 	if err != nil {
 		t = time.Now().In(s.cfg.Location)
 	}
 	if month != "" {
-		if m, err := time.Parse("2006-01", month); err == nil {
+		if m, err := time.ParseInLocation("2006-01", month, s.cfg.Location); err == nil {
 			t = m
 		}
 	}
@@ -283,11 +293,25 @@ func (s *Server) postBulkRanges(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req client.BulkRequest
-	for i := 0; ; i++ {
+	gapSeen := false
+	for i := 0; i <= maxBulkRanges; i++ {
 		from := r.PostFormValue("from-" + strconv.Itoa(i))
 		to := r.PostFormValue("to-" + strconv.Itoa(i))
 		if from == "" && to == "" {
-			break // rows are contiguous, numbered from 0
+			// Rows are contiguous, numbered from 0. An empty row ends the
+			// scan UNLESS a later row carries data — then the form was
+			// tampered with (or rows were dropped mid-stream); reject
+			// instead of silently ignoring them.
+			gapSeen = true
+			continue
+		}
+		if gapSeen {
+			s.renderPartial(w, r, "bulk", "bulk-result", bulkResult{Errors: []string{"range rows must be contiguous"}})
+			return
+		}
+		if len(req.Ranges) >= maxBulkRanges {
+			s.renderPartial(w, r, "bulk", "bulk-result", bulkResult{Errors: []string{fmt.Sprintf("too many ranges; limit is %d", maxBulkRanges)}})
+			return
 		}
 		req.Ranges = append(req.Ranges, client.Range{
 			From:            from,
@@ -317,13 +341,29 @@ func (s *Server) postBulkRanges(w http.ResponseWriter, r *http.Request) {
 	s.renderPartial(w, r, "bulk", "bulk-result", res)
 }
 
+// maxCSVUpload caps the whole multipart CSV upload body (2 MiB — far above
+// a 10,000-row date,status file, far below what a hostile client could push
+// through r.FormFile's spill-to-disk path).
+const maxCSVUpload = 2 << 20
+
 // postBulkCSV imports a multipart CSV (field "file") and responds with the
 // bulk-result partial: applied count plus per-row errors.
 func (s *Server) postBulkCSV(w http.ResponseWriter, r *http.Request) {
 	u := userFrom(r)
+	r.Body = http.MaxBytesReader(w, r.Body, maxCSVUpload)
 	file, _, err := r.FormFile("file")
 	if err != nil {
-		s.renderPartial(w, r, "bulk", "bulk-result", bulkResult{Errors: []string{"no CSV file uploaded"}})
+		if errors.Is(err, http.ErrMissingFile) {
+			s.renderPartial(w, r, "bulk", "bulk-result", bulkResult{Errors: []string{"no CSV file uploaded"}})
+			return
+		}
+		// MaxBytesReader tripped: the body exceeded the upload cap.
+		var mb *http.MaxBytesError
+		if errors.As(err, &mb) {
+			s.renderPartial(w, r, "bulk", "bulk-result", bulkResult{Errors: []string{"file too large (limit 2 MB)"}})
+			return
+		}
+		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 	defer file.Close()
@@ -360,16 +400,19 @@ type TokenView struct {
 	LastUsedAt *time.Time
 }
 
-func tokenViews(tokens []*store.Token) []TokenView {
+// tokenViews projects store tokens for the settings page. Timestamps are
+// converted to the configured location so "Created"/"Last used" show the
+// user's local day, not UTC.
+func tokenViews(tokens []*store.Token, loc *time.Location) []TokenView {
 	views := make([]TokenView, 0, len(tokens))
 	for _, t := range tokens {
 		view := TokenView{
 			ID:        t.ID,
 			Name:      t.Name,
-			CreatedAt: parseTimestamp(t.CreatedAt),
+			CreatedAt: parseTimestamp(t.CreatedAt).In(loc),
 		}
 		if t.LastUsedAt != nil {
-			lastUsed := parseTimestamp(*t.LastUsedAt)
+			lastUsed := parseTimestamp(*t.LastUsedAt).In(loc)
 			view.LastUsedAt = &lastUsed
 		}
 		views = append(views, view)
@@ -393,7 +436,7 @@ func (s *Server) pageSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
-	s.render(w, r, "settings", struct{ Tokens []TokenView }{tokenViews(tokens)})
+	s.render(w, r, "settings", struct{ Tokens []TokenView }{tokenViews(tokens, s.cfg.Location)})
 }
 
 // newTokenSecret generates a fresh PAT: wob_<32 url-safe random bytes>.
@@ -456,7 +499,7 @@ func (s *Server) postTokenRevoke(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
-	s.renderPartial(w, r, "settings", "token-list", struct{ Tokens []TokenView }{tokenViews(tokens)})
+	s.renderPartial(w, r, "settings", "token-list", struct{ Tokens []TokenView }{tokenViews(tokens, s.cfg.Location)})
 }
 
 // ---------------------------------------------------------------------------

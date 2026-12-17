@@ -31,9 +31,11 @@
       <button type="submit" class="btn btn-primary w-full">Sign in</button>
     </form>
 
+    {{if .Data.RegistrationOpen}}
     <p class="mt-4 text-sm">
       No account yet? <a class="underline" href="/register">Create one</a>
     </p>
+    {{end}}
   </div>
 
   <ul class="legend mt-5 justify-center" aria-label="What you can record">
