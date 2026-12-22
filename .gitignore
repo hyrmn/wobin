@@ -15,3 +15,4 @@ test-results/
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+.kanbots/
